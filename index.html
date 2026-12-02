@@ -298,9 +298,10 @@ async function seed(){
   const ws=weekStartOf(new Date()); const ds=datesOf(ws); const now=new Date();
   ds.forEach((d,i)=>{ if(d>now) return;
     const at=new Date(d);at.setHours(10+i%3,15);
-    D.days["sohag_"+ymd(d)]={engineers:["u_eng1"],items:{},firstAt:at.getTime(),updatedAt:at.getTime()};
+    const ok=uid=>Object.fromEntries(ITEMS.map((_,k)=>[String(k+1),{result:DEFAULT_RESULT,fault:"",action:"",resolved:true,by:uid,at:at.getTime()}]));
+    D.days["sohag_"+ymd(d)]={engineers:["u_eng1"],items:ok("u_eng1"),firstAt:at.getTime(),updatedAt:at.getTime()};
     if(i%2===0){const late=new Date(d);late.setDate(late.getDate()+1);late.setHours(11);
-      D.days["assiut_"+ymd(d)]={engineers:["u_eng2"],items:{},firstAt:(i===0?late:at).getTime(),updatedAt:at.getTime()}}
+      D.days["assiut_"+ymd(d)]={engineers:["u_eng2"],items:ok("u_eng2"),firstAt:(i===0?late:at).getTime(),updatedAt:at.getTime()}}
   });
   const t=D.days["sohag_"+ymd(ds[Math.min(3,ds.length-1)])];
   if(t){t.items["6"]={result:"توجد مشكلة في كابل HDMI الخاص بجهاز الماستر بقاعة Room 4.",fault:"مشكلة في كابل HDMI الخاص بجهاز الماستر بقاعة Room 4.",action:"تغيير كابل HDMI الخاص بجهاز الماستر، والتأكد من عمل العرض على الشاشة بشكل سليم.",resolved:true,by:"u_eng1",at:t.firstAt}}
@@ -435,19 +436,19 @@ function renderWeek(){
   else { const dl=deadlineOf(S.ws); h+='<div class="notice small">آخر ميعاد للتسليم: الخميس '+dm(dl)+' الساعة 12 بالليل.</div>' }
   h+='<div class="tabs">'+ds.map((d,i)=>{const n=Object.values(dayDoc(c,d)?.items||{}).filter(isFault).length;
     return '<button class="tab'+(i===S.dayIdx?" on":"")+'" data-day="'+i+'"><b>'+DAY_NAMES[i]+(n?'<span class="dot">'+n+'</span>':'')+'</b><span>'+dm(d)+'</span></button>'}).join("")+'</div>';
-  const present=engs.includes(u.id);
+  const left=ITEMS.length-Object.keys(its).length;
   h+='<div class="card"><div class="daybar"><div><b>'+DAY_NAMES[S.dayIdx]+' '+dm(ds[S.dayIdx])+'</b>'+(doc&&doc.firstAt?' <span class="muted small">· اتسجّل '+fmtDT(doc.firstAt)+'</span>':'')+'</div><div class="row">'+
      (engs.length?engs.map(id=>{const e=user(id);return '<span class="chip c-brand">'+(e&&e.sig?'<img class="sigimg" alt="" src="'+esc(e.sig)+'">':'')+esc(e?e.name:"")+'</span>'}).join(""):'<span class="muted small">لم يسجّل أي مهندس في اليوم ده</span>')+
-     (ed?(present?'<button class="btn sm" data-act="leave">إزالة اسمي</button>':'<button class="btn primary sm" data-act="join">تم الفحص اليوم ده</button>'):'')+'</div></div>';
+     (ed&&left?'<button class="btn primary sm" data-act="fillok">باقي البنود سليمة ('+left+')</button>':'')+'</div></div>';
   ITEMS.forEach((it,i)=>{const n=i+1,e=its[n],bad=isFault(e),open=S.open===n,ro=ed?"":" disabled";
     h+='<div class="item'+(open?" open":"")+'" data-n="'+n+'"><div class="ihead" data-toggle="'+n+'"><div class="num">'+n+'</div><div class="ititle">'+esc(it.t+(it.rest||""))+'</div>'+
-      (bad?(e.fault&&!e.resolved?'<span class="chip c-bad">عطل مفتوح</span>':'<span class="chip c-warn">عطل اتحل</span>'):'<span class="chip c-ok">سليم</span>')+'</div><div class="ibody">';
+      (!e?'<span class="chip c-grey">لم يُسجَّل</span>':bad?(e.fault&&!e.resolved?'<span class="chip c-bad">عطل مفتوح</span>':'<span class="chip c-warn">عطل اتحل</span>'):'<span class="chip c-ok">سليم</span>')+'</div><div class="ibody">';
     if(it.s) h+='<ul class="subs">'+it.s.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>';
-    h+='<div class="grid3"><div><label class="f">نتائج المرور ومدى الصلاحية</label><textarea data-f="result"'+ro+'>'+esc(e&&e.result?e.result:DEFAULT_RESULT)+'</textarea></div>'+
+    h+='<div class="grid3"><div><label class="f">نتائج المرور ومدى الصلاحية</label><textarea data-f="result" placeholder="'+DEFAULT_RESULT+'"'+ro+'>'+esc(e&&e.result||"")+'</textarea></div>'+
        '<div><label class="f">تقرير في حالة الأعطال</label><textarea data-f="fault"'+ro+'>'+esc(e&&e.fault||"")+'</textarea></div>'+
        '<div><label class="f">الإجراء المتخذ</label><textarea data-f="action"'+ro+'>'+esc(e&&e.action||"")+'</textarea></div></div>'+
        '<label class="small" style="display:inline-flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" data-f="resolved"'+((!e||e.resolved!==false)?" checked":"")+ro+'> العطل اتحل</label>';
-    if(ed) h+='<div class="mfoot"><button class="btn primary" data-save="'+n+'">حفظ البند</button>'+(e?'<button class="btn danger" data-reset="'+n+'">رجّعه لـ "لا توجد مشكلة"</button>':'')+'</div>';
+    if(ed) h+='<div class="mfoot"><button class="btn primary" data-save="'+n+'">حفظ البند</button>'+(!e||isFault(e)?'<button class="btn" data-okitem="'+n+'">سليم ✓</button>':'')+(e?'<button class="btn danger" data-reset="'+n+'">مسح البند</button>':'')+'</div>';
     if(e&&e.by) h+='<div class="small muted" style="margin-top:6px">سجّله: '+esc((user(e.by)||{}).name||"")+' · '+fmtDT(e.at)+'</div>';
     h+='</div></div>'});
   h+='</div>';
@@ -458,8 +459,8 @@ function renderWeek(){
 }
 function touchDay(c,date){const k=dayKey(c,date);const now=Date.now();if(!D().days[k])D().days[k]={engineers:[],items:{},firstAt:now,updatedAt:now};const d=D().days[k];if(!d.firstAt)d.firstAt=now;d.updatedAt=now;if(!d.engineers.includes(me().id))d.engineers.push(me().id);return d}
 function submitWeek(c,btn){
-  const ds=datesOf(S.ws); const missing=ds.filter(d=>!(dayDoc(c,d)?.engineers||[]).length).map(d=>DAY_NAMES[ds.indexOf(d)]);
-  if(missing.length && btn.dataset.sure!=="1"){btn.dataset.sure="1";btn.textContent="فيه أيام مش متسجلة ("+missing.join("، ")+") — اضغط تاني للتسليم";return}
+  const ds=datesOf(S.ws); const missing=ds.map((d,i)=>{const n=ITEMS.length-Object.keys(dayDoc(c,d)?.items||{}).length;return n?DAY_NAMES[i]+" ("+n+")":null}).filter(Boolean);
+  if(missing.length && btn.dataset.sure!=="1"){btn.dataset.sure="1";btn.textContent="فيه بنود ماتسجلتش: "+missing.join("، ")+" — اضغط تاني للتسليم";return}
   const k=weekKey(c,S.ws); const w=D().weeks[k]||{status:"draft",history:[],returns:0};
   w.status="submitted"; w.submittedAt=Date.now(); w.submittedBy=me().id; w.note="";
   w.history=(w.history||[]).concat([{a:"تسليم",by:me().id,at:Date.now()}]); D().weeks[k]=w; Store.save(); toast("اتسلّم التقرير للمشرف"); route();
@@ -704,10 +705,12 @@ document.addEventListener("click",ev=>{
   const u=me(); if(!u||u.role!=="engineer") return; const c=u.center; const date=ymd(datesOf(S.ws)[S.dayIdx]);
   if(!editableWeek(c,S.ws)) return;
   if(t.dataset.save){const n=t.dataset.save,box=t.closest(".item"),v=f=>box.querySelector('[data-f="'+f+'"]').value.trim();
-    const d=touchDay(c,date); d.items[n]={result:v("result")||DEFAULT_RESULT,fault:v("fault"),action:v("action"),resolved:box.querySelector('[data-f="resolved"]').checked,by:u.id,at:Date.now()};
+    if(!v("result")&&!v("fault")&&!v("action")){toast("اكتب النتيجة أو العطل، أو دوس \"سليم ✓\"");return}
+    const d=touchDay(c,date); d.items[n]={result:v("result"),fault:v("fault"),action:v("action"),resolved:box.querySelector('[data-f="resolved"]').checked,by:u.id,at:Date.now()};
     Store.save();toast("اتحفظ البند "+n);renderWeek();return}
-  if(t.dataset.reset){const d=dayDoc(c,date);if(d){delete d.items[t.dataset.reset];Store.save()}toast("البند رجع سليم");renderWeek();return}
-  if(t.dataset.act==="join"){touchDay(c,date);Store.save();toast("اتسجل اسمك في اليوم ده");renderWeek();return}
+  if(t.dataset.reset){const d=dayDoc(c,date);if(d){delete d.items[t.dataset.reset];Store.save()}toast("اتمسح البند");renderWeek();return}
+  if(t.dataset.okitem){const d=touchDay(c,date);d.items[t.dataset.okitem]={result:DEFAULT_RESULT,fault:"",action:"",resolved:true,by:u.id,at:Date.now()};Store.save();toast("البند "+t.dataset.okitem+" اتسجل سليم");S.open=null;renderWeek();return}
+  if(t.dataset.act==="fillok"){const d=touchDay(c,date);let k=0;ITEMS.forEach((_,i)=>{const n=String(i+1);if(!d.items[n]){d.items[n]={result:DEFAULT_RESULT,fault:"",action:"",resolved:true,by:u.id,at:Date.now()};k++}});Store.save();toast(k+" بند اتسجلوا سليم باسمك");renderWeek();return}
   if(t.dataset.act==="leave"){const d=dayDoc(c,date);if(d){d.engineers=d.engineers.filter(x=>x!==u.id);Store.save()}renderWeek();return}
 });
 
@@ -718,8 +721,8 @@ const THEAD='<tr><th>الفحص</th><th>نتائج المرور ومدى الص�
 function headHtml(){const st=D().settings;return '<div class="p-head"><div class="dept">'+esc(st.dept)+'</div><div>'+(st.logo?'<img alt="" src="'+esc(st.logo)+'">':'')+'</div></div>'}
 function footHtml(p,t){const st=D().settings;return '<div class="p-foot"><div>نموذج رقم '+esc(st.formNo)+'</div><div>'+esc(st.issue)+'</div><div class="pn">Page '+p+' of '+t+'</div></div>'}
 function metaHtml(c,i,d){return '<div class="p-title">نموذج الصيانة اليومية</div><div class="p-meta"><div>المقر/ المركز الدراسي :- <u>'+esc(cname(c))+'</u></div><div>عن يوم ......<u>'+DAY_NAMES[i]+'</u>........ بتاريخ &nbsp; '+d.getDate()+' &nbsp;/ &nbsp; '+(d.getMonth()+1)+' &nbsp;/ &nbsp;'+d.getFullYear()+'</div></div>'}
-function rowHtml(c,date,n){const doc=dayDoc(c,date);const e=((doc&&doc.items)||{})[n];const ids=e&&e.by?[e.by]:((doc&&doc.engineers)||[]);
-  return '<tr><td class="c-item">'+itemCellHtml(ITEMS[n-1],n)+'</td><td class="c-txt">'+esc(e&&e.result?e.result:DEFAULT_RESULT)+'</td><td class="c-txt">'+esc(e&&e.fault||"")+'</td><td class="c-txt">'+esc(e&&e.action||"")+'</td><td class="c-sig">'+ids.map(id=>{const x=user(id);return x&&x.sig?'<img alt="" src="'+esc(x.sig)+'">':''}).join("")+'</td></tr>'}
+function rowHtml(c,date,n){const doc=dayDoc(c,date);const e=((doc&&doc.items)||{})[n];const ids=e&&e.by?[e.by]:[];
+  return '<tr><td class="c-item">'+itemCellHtml(ITEMS[n-1],n)+'</td><td class="c-txt">'+esc(e&&e.result||"")+'</td><td class="c-txt">'+esc(e&&e.fault||"")+'</td><td class="c-txt">'+esc(e&&e.action||"")+'</td><td class="c-sig">'+ids.map(id=>{const x=user(id);return x&&x.sig?'<img alt="" src="'+esc(x.sig)+'">':''}).join("")+'</td></tr>'}
 function waitImgs(r){return Promise.all([...r.querySelectorAll("img")].map(i=>i.complete?0:new Promise(z=>{i.onload=i.onerror=z})))}
 async function buildPages(c,ws){
   const M=$("#measure"),AVAIL=1123-90-110,pages=[],ds=datesOf(ws);
@@ -737,8 +740,8 @@ let pv=null;
 async function openPreview(c,ws){
   pv={c,ws:new Date(ws)}; $("#mPrint").classList.add("on"); $("#pages").innerHTML='<div class="empty">جارِ تجهيز الصفحات…</div>';
   $("#pvTitle").textContent="نموذج "+cname(c)+" — "+weekLabel(ws);
-  const ds=datesOf(ws),warn=ds.map((d,i)=>(dayDoc(c,d)?.engineers||[]).length?null:DAY_NAMES[i]).filter(Boolean);
-  $("#pvWarn").innerHTML=warn.length?'<div class="notice warn small">الأيام دي مفيهاش مهندس مسجّل، فخانة التوقيع هتطلع فاضية في البنود السليمة: '+warn.join("، ")+'</div>':"";
+  const ds=datesOf(ws),warn=ds.map((d,i)=>{const n=ITEMS.length-Object.keys(dayDoc(c,d)?.items||{}).length;return n?DAY_NAMES[i]+" ("+n+" بند)":null}).filter(Boolean);
+  $("#pvWarn").innerHTML=warn.length?'<div class="notice warn small">فيه بنود ماتسجلتش وهتطلع فاضية في النموذج: '+warn.join("، ")+'</div>':"";
   try{if(document.fonts)await document.fonts.ready}catch(e){}
   $("#pages").innerHTML=await buildPages(c,ws); await waitImgs($("#pages")); fitPreview();
 }
