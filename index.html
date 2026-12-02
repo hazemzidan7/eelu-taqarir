@@ -360,14 +360,17 @@ function compliance(c,ws){
   else if(now>dl){submitState="missed";submitPct=0}
   const f=faultsOf(c,ymd(ds[0]),ymd(ds[5]));
   const complete=f.filter(x=>x.item.fault&&x.item.action).length;
-  let qualityPct=f.length?Math.round(complete/f.length*100):100;
-  qualityPct=Math.max(0,qualityPct-25*(wk.returns||0));
+  const logged=days.filter(x=>x==="ok"||x==="late").length;
+  // quality only means something once the branch has logged at least one day
+  let qualityPct=!logged?null:(f.length?Math.round(complete/f.length*100):100);
+  if(qualityPct!==null) qualityPct=Math.max(0,qualityPct-25*(wk.returns||0));
   const open=faultsOf(c,null,ymd(ds[5])).filter(x=>x.item.fault&&!x.item.resolved).length;
   const rep=repeatedOf(c,ds[5]).length;
-  const faultsPct=Math.max(0,100-25*open-15*rep);
+  const faultsPct=(due.length||logged)?Math.max(0,100-25*open-15*rep):null;
   const parts=[[dailyPct,WEIGHTS.daily],[submitPct,WEIGHTS.submit],[qualityPct,WEIGHTS.quality],[faultsPct,WEIGHTS.faults]].filter(p=>p[0]!==null);
   const w=parts.reduce((s,p)=>s+p[1],0);
-  const score=w?Math.round(parts.reduce((s,p)=>s+p[0]*p[1],0)/w):null;
+  // no score until at least one day is due (a future week has nothing to judge yet)
+  const score=(w&&(due.length||logged))?Math.round(parts.reduce((s,p)=>s+p[0]*p[1],0)/w):null;
   return {days,dailyPct,submitPct,submitState,qualityPct,open,rep,faultsPct,score,faults:f.length,status:wk.status};
 }
 
@@ -551,7 +554,7 @@ function renderDashboard(){
     const st=WEEK_STATUS[m.status];
     h+='<tr><td><a href="#reports" data-goto="'+c.id+'"><b>'+esc(c.name)+'</b></a></td>'+m.days.map(x=>'<td style="text-align:center"><span class="dcell d-'+({ok:"ok",late:"late",miss:"miss",today:"fut",fut:"fut"}[x])+'" title="'+({ok:"اتسجل في يومه",late:"اتسجل متأخر",miss:"ماتسجلش",today:"النهارده",fut:"لسه"}[x])+'"></span></td>').join("")+
        '<td>'+(m.dailyPct===null?'—':'<div class="row"><div class="bar"><i style="width:'+m.dailyPct+'%"></i></div><span class="small">'+m.dailyPct+'%</span></div>')+'</td><td>'+sub+'</td>'+
-       '<td>'+m.qualityPct+'%</td><td>'+(m.open?'<span class="chip c-bad">'+m.open+'</span>':'0')+'</td><td>'+(m.rep?'<span class="chip c-warn">'+m.rep+'</span>':'0')+'</td>'+
+       '<td>'+(m.qualityPct===null?'<span class="muted">—</span>':m.qualityPct+'%')+'</td><td>'+(m.open?'<span class="chip c-bad">'+m.open+'</span>':'0')+'</td><td>'+(m.rep?'<span class="chip c-warn">'+m.rep+'</span>':'0')+'</td>'+
        '<td><span class="chip '+st[1]+'">'+st[0]+'</span></td><td>'+scoreChip(m.score)+'</td></tr>'});
   h+='</tbody></table></div></div>';
   h+='<div class="legend"><span><i class="dcell d-ok"></i>اتسجل في يومه</span><span><i class="dcell d-late"></i>اتسجل متأخر</span><span><i class="dcell d-miss"></i>ماتسجلش</span><span><i class="dcell d-fut"></i>لسه</span>'+
