@@ -432,7 +432,8 @@ function renderWeek(){
   let h='<div class="row" style="margin-bottom:12px"><h2 style="margin:0">تقرير '+esc(cname(c))+'</h2><span class="chip '+st[1]+'">'+st[0]+'</span><span class="spacer"></span>'+weekNavHtml()+
     '<button class="btn" id="prevBtn">معاينة PDF</button>'+(ed?'<button class="btn primary" id="submitBtn">تسليم الأسبوع</button>':'')+'</div>';
   if(wk.status==="returned") h+='<div class="notice bad"><b>التقرير اترجع للتعديل</b>'+(wk.note?': '+esc(wk.note):'')+'</div>';
-  else if(!ed) h+='<div class="notice ok">التقرير اتسلّم ومقفول للتعديل. لو محتاج تعدّل حاجة، المشرف يرجّعه لك.</div>';
+  else if(wk.status==="submitted") h+='<div class="notice ok row" style="justify-content:space-between"><span>التقرير اتسلّم للمشرف ومقفول للتعديل. لو محتاج تعدّل حاجة، تقدر تسحب التسليم طول ما المشرف لسه مااعتمدهوش.</span><button class="btn sm danger" id="unsubmitBtn">سحب التسليم</button></div>';
+  else if(!ed) h+='<div class="notice ok">التقرير اعتُمد من المشرف ومقفول للتعديل. لو محتاج تعدّل حاجة، المشرف أو الأدمن يرجّعه لك.</div>';
   else { const dl=deadlineOf(S.ws); h+='<div class="notice small">آخر ميعاد للتسليم: الخميس '+dm(dl)+' الساعة 12 بالليل.</div>' }
   h+='<div class="tabs">'+ds.map((d,i)=>{const n=Object.values(dayDoc(c,d)?.items||{}).filter(isFault).length;
     return '<button class="tab'+(i===S.dayIdx?" on":"")+'" data-day="'+i+'"><b>'+DAY_NAMES[i]+(n?'<span class="dot">'+n+'</span>':'')+'</b><span>'+dm(d)+'</span></button>'}).join("")+'</div>';
@@ -456,8 +457,16 @@ function renderWeek(){
   const on=document.querySelector(".tab.on"); if(on&&on.scrollIntoView) on.scrollIntoView({inline:"center",block:"nearest"});
   $("#prevBtn").onclick=()=>openPreview(c,S.ws);
   if($("#submitBtn")) $("#submitBtn").onclick=e=>submitWeek(c,e.target);
+  if($("#unsubmitBtn")) $("#unsubmitBtn").onclick=e=>unsubmitWeek(c,e.target);
 }
 function touchDay(c,date){const k=dayKey(c,date);const now=Date.now();if(!D().days[k])D().days[k]={engineers:[],items:{},firstAt:now,updatedAt:now};const d=D().days[k];if(!d.firstAt)d.firstAt=now;d.updatedAt=now;if(!d.engineers.includes(me().id))d.engineers.push(me().id);return d}
+function unsubmitWeek(c,btn){
+  const k=weekKey(c,S.ws); const w=D().weeks[k];
+  if(!w||w.status!=="submitted"){toast("المشرف بدأ يراجع التقرير، ومينفعش يتسحب دلوقتي");route();return}
+  if(btn.dataset.sure!=="1"){btn.dataset.sure="1";btn.textContent="متأكد؟ اضغط تاني";return}
+  w.status="draft"; w.submittedAt=null; w.submittedBy=null;
+  w.history=(w.history||[]).concat([{a:"سحب التسليم",by:me().id,at:Date.now()}]); Store.save(); toast("اتسحب التسليم، وتقدر تعدّل وتسلّم تاني"); route();
+}
 function submitWeek(c,btn){
   const ds=datesOf(S.ws); const missing=ds.map((d,i)=>{const n=ITEMS.length-Object.keys(dayDoc(c,d)?.items||{}).length;return n?DAY_NAMES[i]+" ("+n+")":null}).filter(Boolean);
   if(missing.length && btn.dataset.sure!=="1"){btn.dataset.sure="1";btn.textContent="فيه بنود ماتسجلتش: "+missing.join("، ")+" — اضغط تاني للتسليم";return}
