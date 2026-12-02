@@ -119,6 +119,21 @@ table.t tr:last-child td{border-bottom:0}
 .hbar .bar{flex:1;height:12px}
 .hbar .bar i{background:var(--accent)}
 .hbar .v{flex:0 0 28px;text-align:left;font-weight:700}
+.today{padding:14px 16px;margin-bottom:14px}
+.today-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.today-prog{display:flex;align-items:center;gap:10px}
+.today-prog .bar{width:160px;height:8px}
+.today-sec{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.today-lbl{font-size:13px;color:var(--muted);margin-bottom:8px;display:flex;align-items:center;gap:6px;cursor:default}
+details.today-sec summary{cursor:pointer;list-style:none}
+details.today-sec summary::-webkit-details-marker{display:none}
+details.today-sec summary::after{content:"▾";margin-right:4px}
+details[open].today-sec summary::after{content:"▴"}
+.dot-w,.dot-g{width:8px;height:8px;border-radius:50%;display:inline-block}
+.dot-w{background:var(--accent)}.dot-g{background:#b9c0cf}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.pchip{display:inline-flex;flex-direction:column;background:var(--accent-soft);border:1px solid #f6d79b;border-radius:6px;padding:6px 12px;line-height:1.35}
+.pchip b{font-size:14px}.pchip small{font-size:12px;color:#7a5a1f}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:900px){.two{grid-template-columns:1fr}}
 
@@ -501,23 +516,37 @@ function trim(c){const x=c.getContext("2d"),w=c.width,h=c.height,p=x.getImageDat
 /* ========================= Dashboard ========================= */
 function scoreChip(v){if(v===null)return'<span class="chip c-grey">—</span>';const k=v>=85?"c-ok":v>=60?"c-warn":"c-bad";return'<span class="chip '+k+' score">'+v+'%</span>'}
 function renderDashboard(){
-  const cs=D().centers; const rows=cs.map(c=>({c,m:compliance(c.id,S.ws)}));
+  const cs=D().centers; const hasEng=id=>D().users.some(u=>u.role==="engineer"&&u.active&&u.center===id); const rows=cs.map(c=>({c,m:compliance(c.id,S.ws),staffed:hasEng(c.id)})); const nStaffed=rows.filter(r=>r.staffed).length;
   const now=new Date(); const today=ymd(now); const todayIdx=datesOf(S.ws).findIndex(d=>ymd(d)===today);
-  const onTime=rows.filter(r=>r.m.submitState==="ontime").length;
+  const onTime=rows.filter(r=>r.staffed&&r.m.submitState==="ontime").length;
   const pending=Object.entries(D().weeks).filter(([,w])=>w.status==="submitted"||w.status==="sup_approved").length;
   const openF=faultsOf(null).filter(x=>x.item.fault&&!x.item.resolved);
   const rep=cs.flatMap(c=>repeatedOf(c.id,new Date()));
   let h='<div class="row" style="margin-bottom:12px"><h2 style="margin:0">لوحة المتابعة</h2><span class="spacer"></span>'+weekNavHtml()+'</div>';
   h+='<div class="grid kpis">'+
-   '<div class="card kpi"><b>'+onTime+' <small style="font-size:15px;font-weight:400">من '+cs.length+'</small></b><span>مراكز سلّمت في الميعاد</span></div>'+
+   '<div class="card kpi"><b>'+onTime+' <small style="font-size:15px;font-weight:400">من '+nStaffed+'</small></b><span>مراكز سلّمت في الميعاد</span></div>'+
    '<div class="card kpi"><b>'+pending+'</b><span>تقارير مستنية اعتماد</span></div>'+
    '<div class="card kpi"><b style="color:var(--bad)">'+openF.length+'</b><span>أعطال مفتوحة</span></div>'+
    '<div class="card kpi"><b style="color:var(--warn)">'+rep.length+'</b><span>أعطال متكررة (آخر 30 يوم)</span></div></div>';
-  if(todayIdx>=0){const miss=rows.filter(r=>r.m.days[todayIdx]==="today");
-    if(miss.length) h+='<div class="notice warn"><b>لسه ماسجلوش النهارده:</b> '+miss.map(r=>esc(r.c.name)+' ('+(D().users.filter(u=>u.role==="engineer"&&u.center===r.c.id).map(u=>esc(u.name)).join("، ")||"مفيش مهندس")+')').join(" — ")+'</div>'}
+  if(todayIdx>=0){
+    const engsOf=id=>D().users.filter(u=>u.role==="engineer"&&u.active&&u.center===id);
+    const staffed=rows.filter(r=>engsOf(r.c.id).length), unstaffed=rows.filter(r=>!engsOf(r.c.id).length);
+    const late=staffed.filter(r=>r.m.days[todayIdx]==="today"), done=staffed.length-late.length;
+    const pct=staffed.length?Math.round(done/staffed.length*100):0;
+    h+='<div class="card today"><div class="today-head"><div><b>تسجيل النهارده</b> <span class="muted small">'+DAY_NAMES[todayIdx]+' '+dm(new Date())+'</span></div>'+
+       '<div class="today-prog"><div class="bar"><i style="width:'+pct+'%;background:var(--ok)"></i></div><span class="small"><b>'+done+'</b> من '+staffed.length+' فرع سجّلوا</span></div></div>';
+    h+= late.length
+      ? '<div class="today-sec"><div class="today-lbl"><span class="dot-w"></span>لسه ماسجلوش ('+late.length+')</div><div class="chips">'+
+         late.map(r=>'<span class="pchip"><b>'+esc(r.c.name)+'</b><small>'+engsOf(r.c.id).map(u=>esc(u.name)).join("، ")+'</small></span>').join("")+'</div></div>'
+      : (staffed.length?'<div class="today-sec"><span class="chip c-ok">كل الفروع اللي فيها مهندسين سجّلت النهارده</span></div>':'');
+    if(unstaffed.length) h+='<details class="today-sec"><summary class="today-lbl"><span class="dot-g"></span>فروع من غير مهندس ('+unstaffed.length+')'+(can(["admin","supervisor"])?' · <a href="#users">إضافة مهندس</a>':'')+'</summary><div class="chips" style="margin-top:8px">'+
+       unstaffed.map(r=>'<span class="chip c-grey">'+esc(r.c.name)+'</span>').join("")+'</div></details>';
+    h+='</div>';
+  }
   h+='<div class="card"><div class="scroll"><table class="t"><thead><tr><th>المركز</th>'+["سبت","أحد","اثنين","ثلاثاء","أربعاء","خميس"].map(n=>'<th style="text-align:center">'+n+'</th>').join("")+
      '<th>التسجيل اليومي</th><th>تسليم الخميس</th><th>جودة التسجيل</th><th>أعطال مفتوحة</th><th>متكررة</th><th>الحالة</th><th>التقييم</th></tr></thead><tbody>';
-  rows.sort((a,b)=>(b.m.score??-1)-(a.m.score??-1)).forEach(({c,m})=>{
+  rows.sort((a,b)=>(b.staffed-a.staffed)||((b.m.score??-1)-(a.m.score??-1))).forEach(({c,m,staffed})=>{
+    if(!staffed) return;
     const sub={ontime:'<span class="chip c-ok">في الميعاد</span>',late:'<span class="chip c-warn">متأخر</span>',missed:'<span class="chip c-bad">لم يُسلَّم</span>',pending:'<span class="chip c-grey">لسه</span>'}[m.submitState];
     const st=WEEK_STATUS[m.status];
     h+='<tr><td><a href="#reports" data-goto="'+c.id+'"><b>'+esc(c.name)+'</b></a></td>'+m.days.map(x=>'<td style="text-align:center"><span class="dcell d-'+({ok:"ok",late:"late",miss:"miss",today:"fut",fut:"fut"}[x])+'" title="'+({ok:"اتسجل في يومه",late:"اتسجل متأخر",miss:"ماتسجلش",today:"النهارده",fut:"لسه"}[x])+'"></span></td>').join("")+
