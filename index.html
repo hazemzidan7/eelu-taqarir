@@ -366,7 +366,8 @@ function compliance(c,ws){
   if(qualityPct!==null) qualityPct=Math.max(0,qualityPct-25*(wk.returns||0));
   const open=faultsOf(c,null,ymd(ds[5])).filter(x=>x.item.fault&&!x.item.resolved).length;
   const rep=repeatedOf(c,ds[5]).length;
-  const faultsPct=(due.length||logged)?Math.max(0,100-25*open-15*rep):null;
+  // no credit for 'no open faults' when the branch hasn't logged anything
+  const faultsPct=logged?Math.max(0,100-25*open-15*rep):null;
   const parts=[[dailyPct,WEIGHTS.daily],[submitPct,WEIGHTS.submit],[qualityPct,WEIGHTS.quality],[faultsPct,WEIGHTS.faults]].filter(p=>p[0]!==null);
   const w=parts.reduce((s,p)=>s+p[1],0);
   // no score until at least one day is due (a future week has nothing to judge yet)
@@ -579,10 +580,13 @@ function renderReports(){
   const q=Object.entries(D().weeks).filter(([,w])=>(u.role==="supervisor"&&w.status==="submitted")||(u.role==="admin"&&(w.status==="sup_approved"||w.status==="submitted")));
   if(q.length) h+='<div class="notice"><b>مستني اعتمادك:</b> '+q.map(([k,w])=>{const [c,d]=k.split(/_(?=\d{4}-)/);return '<a href="#reports" data-open="'+c+'|'+d+'">'+esc(cname(c))+' ('+weekLabel(parseYmd(d))+')</a>'}).join(" · ")+'</div>';
   h+='<div class="card"><table class="t"><thead><tr><th>المركز</th><th>الحالة</th><th>التسليم</th><th>الأعطال</th><th>التقييم</th><th></th></tr></thead><tbody>';
-  cs.forEach(c=>{const m=compliance(c.id,S.ws);const w=weekDoc(c.id,S.ws);const st=WEEK_STATUS[w.status];
+  const staffed=id=>D().users.some(u=>u.role==="engineer"&&u.active&&u.center===id);
+  const noEng=cs.filter(c=>!staffed(c.id));
+  cs.filter(c=>staffed(c.id)).forEach(c=>{const m=compliance(c.id,S.ws);const w=weekDoc(c.id,S.ws);const st=WEEK_STATUS[w.status];
     h+='<tr><td><b>'+esc(c.name)+'</b></td><td><span class="chip '+st[1]+'">'+st[0]+'</span></td><td class="small">'+(w.submittedAt?fmtDT(w.submittedAt)+(m.submitState==="late"?' <span class="chip c-warn">متأخر</span>':''):'—')+'</td><td>'+m.faults+'</td><td>'+scoreChip(m.score)+'</td>'+
        '<td><button class="btn sm navy" data-open="'+c.id+'|'+ymd(S.ws)+'">فتح</button></td></tr>'});
   h+='</tbody></table></div>';
+  if(noEng.length) h+='<div class="card pad" style="margin-top:12px"><div class="today-lbl" style="margin:0 0 8px"><span class="dot-g"></span>فروع من غير مهندس ('+noEng.length+') — مش داخلة في التقييم'+(can(["admin","supervisor"])?' · <a href="#users">إضافة مهندس</a>':'')+'</div><div class="chips">'+noEng.map(c=>'<span class="chip c-grey">'+esc(c.name)+'</span>').join("")+'</div></div>';
   $("#view").innerHTML=h;
 }
 function openReport(c,wsStr){
