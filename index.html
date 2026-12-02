@@ -167,7 +167,7 @@ details[open].today-sec summary::after{content:"▴"}
   <div class="wrap">
     <div class="brand"><img id="hLogo" class="hlogo" alt="" style="display:none"><div>تقارير<small id="hSub">منصة نماذج الصيانة</small></div></div>
     <nav class="menu" id="menu"></nav>
-    <div class="who"><span class="demo" title="البيانات محفوظة على المتصفح ده بس">وضع تجريبي</span><span id="whoName"></span><span class="role" id="whoRole"></span><button class="btn ghost-w sm" id="logoutBtn">خروج</button></div>
+    <div class="who"><span class="demo" title="البيانات محفوظة على هذا المتصفح فقط">وضع تجريبي</span><span id="whoName"></span><span class="role" id="whoRole"></span><button class="btn ghost-w sm" id="logoutBtn">تسجيل الخروج</button></div>
   </div>
 </header>
 <main class="wrap" id="view"></main>
@@ -255,9 +255,9 @@ const ITEMS = [
 ];
 const DEFAULT_RESULT = "تم الفحص ولا توجد أي مشكلة";
 
-const DAY_NAMES=["السبت","الاحد","الاثنين","الثلاثاء","الاربعاء","الخميس"];
-const ROLE_NAMES={admin:"أدمن",supervisor:"مشرف",engineer:"مهندس"};
-const WEEK_STATUS={draft:["لم يُسلَّم","c-grey"],submitted:["في انتظار المشرف","c-brand"],sup_approved:["في انتظار الأدمن","c-warn"],approved:["معتمد نهائيًا","c-ok"],returned:["مرتجع للتعديل","c-bad"]};
+const DAY_NAMES=["السبت","الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس"];
+const ROLE_NAMES={admin:"مدير النظام",supervisor:"مشرف",engineer:"مهندس"};
+const WEEK_STATUS={draft:["لم يُسلَّم","c-grey"],submitted:["في انتظار اعتماد المشرف","c-brand"],sup_approved:["في انتظار اعتماد مدير النظام","c-warn"],approved:["معتمد نهائيًا","c-ok"],returned:["مرتجع للتعديل","c-bad"]};
 const WEIGHTS={daily:40,submit:30,quality:20,faults:10};
 
 /* ========================= Data layer =========================
@@ -269,7 +269,7 @@ const Store={
   data:null,
   load(){ try{this.data=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){this.data=null}
           if(!this.data) this.data=null; return this.data },
-  save(){ try{localStorage.setItem(KEY,JSON.stringify(this.data))}catch(e){toast("تعذر الحفظ على المتصفح")} },
+  save(){ try{localStorage.setItem(KEY,JSON.stringify(this.data))}catch(e){toast("تعذّر الحفظ على المتصفح")} },
   reset(){ try{localStorage.removeItem(KEY)}catch(e){} this.data=null }
 };
 async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
@@ -288,10 +288,10 @@ async function seed(){
   const D={settings:{dept:"IT Department",formNo:"EELUPTTSF080801",issue:"إصدار(01) ، تاريخ الاصدار: 2023/12/17",logo:"data:image/png;base64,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"},
     centers:BRANCHES.map(b=>({id:b[0],name:b[1]})),
     users:[
-      {id:"u_admin",name:"المدير",email:"admin@demo.com",pw,role:"admin",center:null,sig:null,active:true},
+      {id:"u_admin",name:"مدير النظام",email:"admin@demo.com",pw,role:"admin",center:null,sig:null,active:true},
       {id:"u_sup",name:"المشرف",email:"supervisor@demo.com",pw,role:"supervisor",center:null,sig:null,active:true},
       {id:"u_eng1",name:"م. حازم رجب سعد الدين",email:"sohag@demo.com",pw,role:"engineer",center:"sohag",sig:"data:image/png;base64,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",active:true},
-      {id:"u_eng2",name:"مهندس أسيوط",email:"assiut@demo.com",pw,role:"engineer",center:"assiut",sig:null,active:true}
+      {id:"u_eng2",name:"مهندس مركز أسيوط",email:"assiut@demo.com",pw,role:"engineer",center:"assiut",sig:null,active:true}
     ],
     days:{},weeks:{},session:null,demo:true,branchesV2:true};
   // a little demo activity for the current week so the dashboard isn't empty
@@ -381,10 +381,10 @@ const S={ws:weekStartOf(new Date()),dayIdx:Math.min(5,(new Date().getDay()+1)%7)
 if(((new Date().getDay()+1)%7)===6) S.dayIdx=0;
 function routesFor(u){
   if(!u) return [];
-  if(u.role==="engineer") return [["week","تقرير الأسبوع"],["account","حسابي والتوقيع"]];
+  if(u.role==="engineer") return [["week","التقرير الأسبوعي"],["account","الحساب والتوقيع"]];
   const r=[["dashboard","لوحة المتابعة"],["reports","التقارير والاعتماد"],["faults","الأعطال"],["users","المستخدمين"]];
   if(u.role==="admin") r.push(["centers","المراكز"],["settings","الإعدادات"]);
-  r.push(["account","حسابي والتوقيع"]);
+  r.push(["account","الحساب والتوقيع"]);
   return r;
 }
 function route(){
@@ -405,18 +405,18 @@ $("#logoutBtn").onclick=()=>{D().session=null;Store.save();location.hash="";rout
 function renderLogin(){
   const st=D().settings;
   $("#view").innerHTML='<div class="card login">'+(st.logo?'<img class="logo" alt="" src="'+esc(st.logo)+'">':'')+
-   '<h1 style="font-size:26px;font-weight:800">تقارير</h1><div class="muted small" style="text-align:center">منصة نماذج الصيانة · سجّل دخولك بالإيميل والباسورد</div>'+
-   '<form id="lf"><label class="f">الإيميل</label><input type="email" id="le" required autocomplete="username">'+
-   '<label class="f">الباسورد</label><input type="password" id="lp" required autocomplete="current-password">'+
-   '<div class="mfoot"><button class="btn primary" style="flex:1">دخول</button></div></form>'+
-   '<div class="notice warn small" style="margin-top:16px">نسخة تجريبية — حسابات للتجربة (الباسورد 123456 للكل):<br>أدمن: admin@demo.com<br>مشرف: supervisor@demo.com<br>مهندس سوهاج: sohag@demo.com</div>'+
-   '<div style="text-align:center"><button class="btn sm danger" id="resetDemo" type="button">مسح كل البيانات التجريبية والبدء من جديد</button></div></div>';
+   '<h1 style="font-size:26px;font-weight:800">تقارير</h1><div class="muted small" style="text-align:center">منصة نماذج الصيانة</div><div class="small" style="text-align:center;margin-top:10px">يرجى تسجيل الدخول باستخدام البريد الإلكتروني وكلمة المرور</div>'+
+   '<form id="lf"><label class="f">البريد الإلكتروني</label><input type="email" id="le" required autocomplete="username">'+
+   '<label class="f">كلمة المرور</label><input type="password" id="lp" required autocomplete="current-password">'+
+   '<div class="mfoot"><button class="btn primary" style="flex:1">تسجيل الدخول</button></div></form>'+
+   '<div class="notice warn small" style="margin-top:16px">نسخة تجريبية — حسابات للتجربة (كلمة المرور 123456 لجميع الحسابات):<br>مدير النظام: admin@demo.com<br>مشرف: supervisor@demo.com<br>مهندس سوهاج: sohag@demo.com</div>'+
+   '<div style="text-align:center"><button class="btn sm danger" id="resetDemo" type="button">مسح جميع البيانات التجريبية والبدء من جديد</button></div></div>';
   $("#lf").onsubmit=async e=>{e.preventDefault();const em=$("#le").value.trim().toLowerCase();const h=await sha($("#lp").value);
     const u=D().users.find(x=>x.email.toLowerCase()===em&&x.pw===h);
-    if(!u){toast("الإيميل أو الباسورد غلط");return} if(!u.active){toast("الحساب ده موقوف");return}
+    if(!u){toast("البريد الإلكتروني أو كلمة المرور غير صحيحة");return} if(!u.active){toast("هذا الحساب موقوف");return}
     D().session=u.id;Store.save();location.hash="";route()};
-  $("#resetDemo").onclick=async e=>{if(e.target.dataset.sure!=="1"){e.target.dataset.sure="1";e.target.textContent="متأكد؟ اضغط تاني للمسح";return}
-    Store.reset();await seed();toast("اتعملت بيانات تجريبية جديدة");route()};
+  $("#resetDemo").onclick=async e=>{if(e.target.dataset.sure!=="1"){e.target.dataset.sure="1";e.target.textContent="هل أنت متأكد؟ اضغط مرة أخرى للمسح";return}
+    Store.reset();await seed();toast("تم إنشاء بيانات تجريبية جديدة");route()};
 }
 
 /* ========================= Engineer: week ========================= */
@@ -424,33 +424,33 @@ function editableWeek(c,ws){const s=weekDoc(c,ws).status;return s==="draft"||s==
 function weekNavHtml(){return '<div class="weeknav"><button class="btn" data-wk="-1" aria-label="الأسبوع السابق">→</button><div class="lbl">'+weekLabel(S.ws)+'</div><button class="btn" data-wk="1" aria-label="الأسبوع التالي">←</button></div>'}
 function renderWeek(){
   const u=me(); const c=u.center;
-  if(!c){$("#view").innerHTML='<div class="notice bad">حسابك مش متربط بمركز. كلّم المشرف.</div>';return}
-  if(!u.sig){$("#view").innerHTML='<div class="notice warn">قبل ما تبدأ، ضيف توقيعك من <a href="#account">حسابي والتوقيع</a>.</div>';return}
+  if(!c){$("#view").innerHTML='<div class="notice bad">حسابك غير مرتبط بمركز. يرجى التواصل مع المشرف.</div>';return}
+  if(!u.sig){$("#view").innerHTML='<div class="notice warn">قبل البدء، يرجى إضافة توقيعك من صفحة <a href="#account">الحساب والتوقيع</a>.</div>';return}
   const wk=weekDoc(c,S.ws); const ed=editableWeek(c,S.ws); const ds=datesOf(S.ws); const date=ymd(ds[S.dayIdx]);
   const doc=dayDoc(c,date); const its=(doc&&doc.items)||{}; const engs=(doc&&doc.engineers)||[];
   const st=WEEK_STATUS[wk.status];
   let h='<div class="row" style="margin-bottom:12px"><h2 style="margin:0">تقرير '+esc(cname(c))+'</h2><span class="chip '+st[1]+'">'+st[0]+'</span><span class="spacer"></span>'+weekNavHtml()+
     '<button class="btn" id="prevBtn">معاينة PDF</button>'+(ed?'<button class="btn primary" id="submitBtn">تسليم الأسبوع</button>':'')+'</div>';
-  if(wk.status==="returned") h+='<div class="notice bad"><b>التقرير اترجع للتعديل</b>'+(wk.note?': '+esc(wk.note):'')+'</div>';
-  else if(wk.status==="submitted" && Date.now()<=deadlineOf(S.ws).getTime()) h+='<div class="notice ok row" style="justify-content:space-between"><span>التقرير اتسلّم للمشرف ومقفول للتعديل. تقدر تسحب التسليم وتعدّل لحد آخر ميعاد التسليم (الخميس '+dm(deadlineOf(S.ws))+' الساعة 12 بالليل)، طول ما المشرف لسه مااعتمدهوش.</span><button class="btn sm danger" id="unsubmitBtn">سحب التسليم</button></div>';
-  else if(wk.status==="submitted") h+='<div class="notice ok">التقرير اتسلّم وميعاد التسليم عدّى، فمينفعش يتسحب أو يتعدّل. لو فيه حاجة محتاجة تتصلح، المشرف يرجّعه لك.</div>';
-  else if(!ed) h+='<div class="notice ok">التقرير اعتُمد من المشرف ومقفول للتعديل. لو محتاج تعدّل حاجة، المشرف أو الأدمن يرجّعه لك.</div>';
-  else { const dl=deadlineOf(S.ws); h+='<div class="notice small">آخر ميعاد للتسليم: الخميس '+dm(dl)+' الساعة 12 بالليل.</div>' }
+  if(wk.status==="returned") h+='<div class="notice bad"><b>أُعيد التقرير للتعديل</b>'+(wk.note?': '+esc(wk.note):'')+'</div>';
+  else if(wk.status==="submitted" && Date.now()<=deadlineOf(S.ws).getTime()) h+='<div class="notice ok row" style="justify-content:space-between"><span>تم تسليم التقرير للمشرف وأصبح مغلقًا للتعديل. يمكنك سحب التسليم والتعديل حتى آخر موعد للتسليم (الخميس '+dm(deadlineOf(S.ws))+' الساعة 12 منتصف الليل)، ما لم يعتمده المشرف.</span><button class="btn sm danger" id="unsubmitBtn">سحب التسليم</button></div>';
+  else if(wk.status==="submitted") h+='<div class="notice ok">تم تسليم التقرير وانتهى موعد التسليم، ولا يمكن سحبه أو تعديله. في حال الحاجة إلى تصحيح، يمكن للمشرف إعادته إليك.</div>';
+  else if(!ed) h+='<div class="notice ok">اعتُمد التقرير من المشرف وأصبح مغلقًا للتعديل. في حال الحاجة إلى تعديل، يمكن للمشرف أو مدير النظام إعادته إليك.</div>';
+  else { const dl=deadlineOf(S.ws); h+='<div class="notice small">آخر موعد للتسليم: الخميس '+dm(dl)+' الساعة 12 منتصف الليل.</div>' }
   h+='<div class="tabs">'+ds.map((d,i)=>{const n=Object.values(dayDoc(c,d)?.items||{}).filter(isFault).length;
     return '<button class="tab'+(i===S.dayIdx?" on":"")+'" data-day="'+i+'"><b>'+DAY_NAMES[i]+(n?'<span class="dot">'+n+'</span>':'')+'</b><span>'+dm(d)+'</span></button>'}).join("")+'</div>';
   const left=ITEMS.length-Object.keys(its).length;
-  h+='<div class="card"><div class="daybar"><div><b>'+DAY_NAMES[S.dayIdx]+' '+dm(ds[S.dayIdx])+'</b>'+(doc&&doc.firstAt?' <span class="muted small">· اتسجّل '+fmtDT(doc.firstAt)+'</span>':'')+'</div><div class="row">'+
-     (engs.length?engs.map(id=>{const e=user(id);return '<span class="chip c-brand">'+(e&&e.sig?'<img class="sigimg" alt="" src="'+esc(e.sig)+'">':'')+esc(e?e.name:"")+'</span>'}).join(""):'<span class="muted small">لم يسجّل أي مهندس في اليوم ده</span>')+
-     (ed&&left?'<button class="btn primary sm" data-act="fillok">باقي البنود سليمة ('+left+')</button>':'')+'</div></div>';
+  h+='<div class="card"><div class="daybar"><div><b>'+DAY_NAMES[S.dayIdx]+' '+dm(ds[S.dayIdx])+'</b>'+(doc&&doc.firstAt?' <span class="muted small">· سُجّل '+fmtDT(doc.firstAt)+'</span>':'')+'</div><div class="row">'+
+     (engs.length?engs.map(id=>{const e=user(id);return '<span class="chip c-brand">'+(e&&e.sig?'<img class="sigimg" alt="" src="'+esc(e.sig)+'">':'')+esc(e?e.name:"")+'</span>'}).join(""):'<span class="muted small">لم يسجّل أي مهندس في هذا اليوم</span>')+
+     (ed&&left?'<button class="btn primary sm" data-act="fillok">تسجيل باقي البنود سليمة ('+left+')</button>':'')+'</div></div>';
   ITEMS.forEach((it,i)=>{const n=i+1,e=its[n],bad=isFault(e),open=S.open===n,ro=ed?"":" disabled";
     h+='<div class="item'+(open?" open":"")+'" data-n="'+n+'"><div class="ihead" data-toggle="'+n+'"><div class="num">'+n+'</div><div class="ititle">'+esc(it.t+(it.rest||""))+'</div>'+
-      (!e?'<span class="chip c-grey">لم يُسجَّل</span>':bad?(e.fault&&!e.resolved?'<span class="chip c-bad">عطل مفتوح</span>':'<span class="chip c-warn">عطل اتحل</span>'):'<span class="chip c-ok">سليم</span>')+'</div><div class="ibody">';
+      (!e?'<span class="chip c-grey">لم يُسجَّل</span>':bad?(e.fault&&!e.resolved?'<span class="chip c-bad">عطل مفتوح</span>':'<span class="chip c-warn">عطل تم حله</span>'):'<span class="chip c-ok">سليم</span>')+'</div><div class="ibody">';
     if(it.s) h+='<ul class="subs">'+it.s.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>';
     h+='<div class="grid3"><div><label class="f">نتائج المرور ومدى الصلاحية</label><textarea data-f="result" placeholder="'+DEFAULT_RESULT+'"'+ro+'>'+esc(e&&e.result||"")+'</textarea></div>'+
        '<div><label class="f">تقرير في حالة الأعطال</label><textarea data-f="fault"'+ro+'>'+esc(e&&e.fault||"")+'</textarea></div>'+
        '<div><label class="f">الإجراء المتخذ</label><textarea data-f="action"'+ro+'>'+esc(e&&e.action||"")+'</textarea></div></div>'+
-       '<label class="small" style="display:inline-flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" data-f="resolved"'+((!e||e.resolved!==false)?" checked":"")+ro+'> العطل اتحل</label>';
-    if(ed) h+='<div class="mfoot"><button class="btn primary" data-save="'+n+'">حفظ البند</button>'+(!e||isFault(e)?'<button class="btn" data-okitem="'+n+'">سليم ✓</button>':'')+(e?'<button class="btn danger" data-reset="'+n+'">مسح البند</button>':'')+'</div>';
+       '<label class="small" style="display:inline-flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" data-f="resolved"'+((!e||e.resolved!==false)?" checked":"")+ro+'> تم حل العطل</label>';
+    if(ed) h+='<div class="mfoot"><button class="btn primary" data-save="'+n+'">حفظ البند</button>'+(!e||isFault(e)?'<button class="btn" data-okitem="'+n+'">سليم ✓</button>':'')+(e?'<button class="btn danger" data-reset="'+n+'">حذف البند</button>':'')+'</div>';
     if(e&&e.by) h+='<div class="small muted" style="margin-top:6px">سجّله: '+esc((user(e.by)||{}).name||"")+' · '+fmtDT(e.at)+'</div>';
     h+='</div></div>'});
   h+='</div>';
@@ -463,38 +463,38 @@ function renderWeek(){
 function touchDay(c,date){const k=dayKey(c,date);const now=Date.now();if(!D().days[k])D().days[k]={engineers:[],items:{},firstAt:now,updatedAt:now};const d=D().days[k];if(!d.firstAt)d.firstAt=now;d.updatedAt=now;if(!d.engineers.includes(me().id))d.engineers.push(me().id);return d}
 function unsubmitWeek(c,btn){
   const k=weekKey(c,S.ws); const w=D().weeks[k];
-  if(!w||w.status!=="submitted"){toast("المشرف بدأ يراجع التقرير، ومينفعش يتسحب دلوقتي");route();return}
-  if(Date.now()>deadlineOf(S.ws).getTime()){toast("ميعاد التسليم عدّى، ومينفعش تسحب التسليم");route();return}
-  if(btn.dataset.sure!=="1"){btn.dataset.sure="1";btn.textContent="متأكد؟ اضغط تاني";return}
+  if(!w||w.status!=="submitted"){toast("بدأ المشرف مراجعة التقرير، ولا يمكن سحبه الآن");route();return}
+  if(Date.now()>deadlineOf(S.ws).getTime()){toast("انتهى موعد التسليم، ولا يمكن سحب التقرير");route();return}
+  if(btn.dataset.sure!=="1"){btn.dataset.sure="1";btn.textContent="هل أنت متأكد؟ اضغط مرة أخرى";return}
   w.status="draft"; w.submittedAt=null; w.submittedBy=null;
-  w.history=(w.history||[]).concat([{a:"سحب التسليم",by:me().id,at:Date.now()}]); Store.save(); toast("اتسحب التسليم، وتقدر تعدّل وتسلّم تاني"); route();
+  w.history=(w.history||[]).concat([{a:"سحب التسليم",by:me().id,at:Date.now()}]); Store.save(); toast("تم سحب التسليم، ويمكنك التعديل والتسليم مرة أخرى"); route();
 }
 function submitWeek(c,btn){
   const ds=datesOf(S.ws); const missing=ds.map((d,i)=>{const n=ITEMS.length-Object.keys(dayDoc(c,d)?.items||{}).length;return n?DAY_NAMES[i]+" ("+n+")":null}).filter(Boolean);
-  if(missing.length && btn.dataset.sure!=="1"){btn.dataset.sure="1";btn.textContent="فيه بنود ماتسجلتش: "+missing.join("، ")+" — اضغط تاني للتسليم";return}
+  if(missing.length && btn.dataset.sure!=="1"){btn.dataset.sure="1";btn.textContent="توجد بنود غير مسجلة: "+missing.join("، ")+" — اضغط مرة أخرى للتسليم";return}
   const k=weekKey(c,S.ws); const w=D().weeks[k]||{status:"draft",history:[],returns:0};
   w.status="submitted"; w.submittedAt=Date.now(); w.submittedBy=me().id; w.note="";
-  w.history=(w.history||[]).concat([{a:"تسليم",by:me().id,at:Date.now()}]); D().weeks[k]=w; Store.save(); toast("اتسلّم التقرير للمشرف"); route();
+  w.history=(w.history||[]).concat([{a:"تسليم",by:me().id,at:Date.now()}]); D().weeks[k]=w; Store.save(); toast("تم تسليم التقرير للمشرف"); route();
 }
 
 /* ========================= Account & signature ========================= */
 function renderAccount(){
   const u=me();
-  $("#view").innerHTML='<div class="card pad" style="max-width:620px"><h2>حسابي</h2>'+
+  $("#view").innerHTML='<div class="card pad" style="max-width:620px"><h2>الحساب</h2>'+
    '<label class="f">الاسم</label><input type="text" id="aName" value="'+esc(u.name)+'">'+
-   '<label class="f">الإيميل</label><input type="email" value="'+esc(u.email)+'" disabled>'+
-   '<label class="f">التوقيع <span class="small">(بيظهر في خانة "توقيع القائم بالمهام")</span></label>'+
-   '<div class="row" style="margin-bottom:6px"><button class="btn" id="sigUp" type="button">رفع صورة التوقيع</button><button class="btn" id="sigClr" type="button">مسح</button><input type="file" id="sigFile" accept="image/*" hidden><span class="muted small">أو ارسمه في المربع</span></div>'+
+   '<label class="f">البريد الإلكتروني</label><input type="email" value="'+esc(u.email)+'" disabled>'+
+   '<label class="f">التوقيع <span class="small">(يظهر في خانة "توقيع القائم بالمهام")</span></label>'+
+   '<div class="row" style="margin-bottom:6px"><button class="btn" id="sigUp" type="button">رفع صورة التوقيع</button><button class="btn" id="sigClr" type="button">مسح</button><input type="file" id="sigFile" accept="image/*" hidden><span class="muted small">أو ارسمه داخل المربع</span></div>'+
    '<canvas class="sigpad" id="sigPad"></canvas>'+
-   '<label class="f">تغيير الباسورد <span class="small">(سيبه فاضي لو مش عايز تغيّره)</span></label><input type="password" id="aPw" autocomplete="new-password">'+
+   '<label class="f">تغيير كلمة المرور <span class="small">(اتركه فارغًا إذا لم ترغب في تغييرها)</span></label><input type="password" id="aPw" autocomplete="new-password">'+
    '<div class="mfoot"><button class="btn primary" id="aSave">حفظ</button></div></div>';
   const P=sigPad($("#sigPad"),u.sig);
   $("#sigUp").onclick=()=>$("#sigFile").click(); $("#sigClr").onclick=()=>P.clear();
-  $("#sigFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;const url=await processSignature(f);if(!url){toast("مش لاقي توقيع واضح في الصورة");return}P.setImage(url);e.target.value=""};
-  $("#aSave").onclick=async()=>{const n=$("#aName").value.trim();if(!n){toast("اكتب اسمك");return}
-    const sig=P.value(); if(!sig&&u.role==="engineer"){toast("ضيف توقيعك");return}
-    u.name=n;u.sig=sig||null; const pw=$("#aPw").value; if(pw){if(pw.length<6){toast("الباسورد لازم 6 حروف على الأقل");return}u.pw=await sha(pw)}
-    Store.save();toast("اتحفظ");route()};
+  $("#sigFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;const url=await processSignature(f);if(!url){toast("لم يتم العثور على توقيع واضح في الصورة");return}P.setImage(url);e.target.value=""};
+  $("#aSave").onclick=async()=>{const n=$("#aName").value.trim();if(!n){toast("يرجى كتابة الاسم");return}
+    const sig=P.value(); if(!sig&&u.role==="engineer"){toast("يرجى إضافة التوقيع");return}
+    u.name=n;u.sig=sig||null; const pw=$("#aPw").value; if(pw){if(pw.length<6){toast("يجب ألا تقل كلمة المرور عن 6 أحرف");return}u.pw=await sha(pw)}
+    Store.save();toast("تم الحفظ");route()};
 }
 function sigPad(cv,initial){
   let ctx,drawing=false,drew=false,img=initial||null;
@@ -540,22 +540,22 @@ function renderDashboard(){
   const rep=cs.flatMap(c=>repeatedOf(c.id,new Date()));
   let h='<div class="row" style="margin-bottom:12px"><h2 style="margin:0">لوحة المتابعة</h2><span class="spacer"></span>'+weekNavHtml()+'</div>';
   h+='<div class="grid kpis">'+
-   '<div class="card kpi"><b>'+onTime+' <small style="font-size:15px;font-weight:400">من '+nStaffed+'</small></b><span>مراكز سلّمت في الميعاد</span></div>'+
-   '<div class="card kpi"><b>'+pending+'</b><span>تقارير مستنية اعتماد</span></div>'+
+   '<div class="card kpi"><b>'+onTime+' <small style="font-size:15px;font-weight:400">من '+nStaffed+'</small></b><span>مراكز سلّمت في الموعد</span></div>'+
+   '<div class="card kpi"><b>'+pending+'</b><span>تقارير في انتظار الاعتماد</span></div>'+
    '<div class="card kpi"><b style="color:var(--bad)">'+openF.length+'</b><span>أعطال مفتوحة</span></div>'+
-   '<div class="card kpi"><b style="color:var(--warn)">'+rep.length+'</b><span>أعطال متكررة (آخر 30 يوم)</span></div></div>';
+   '<div class="card kpi"><b style="color:var(--warn)">'+rep.length+'</b><span>أعطال متكررة (آخر 30 يومًا)</span></div></div>';
   if(todayIdx>=0){
     const engsOf=id=>D().users.filter(u=>u.role==="engineer"&&u.active&&u.center===id);
     const staffed=rows.filter(r=>engsOf(r.c.id).length), unstaffed=rows.filter(r=>!engsOf(r.c.id).length);
     const late=staffed.filter(r=>r.m.days[todayIdx]==="today"), done=staffed.length-late.length;
     const pct=staffed.length?Math.round(done/staffed.length*100):0;
-    h+='<div class="card today"><div class="today-head"><div><b>تسجيل النهارده</b> <span class="muted small">'+DAY_NAMES[todayIdx]+' '+dm(new Date())+'</span></div>'+
-       '<div class="today-prog"><div class="bar"><i style="width:'+pct+'%;background:var(--ok)"></i></div><span class="small"><b>'+done+'</b> من '+staffed.length+' فرع سجّلوا</span></div></div>';
+    h+='<div class="card today"><div class="today-head"><div><b>تسجيل اليوم</b> <span class="muted small">'+DAY_NAMES[todayIdx]+' '+dm(new Date())+'</span></div>'+
+       '<div class="today-prog"><div class="bar"><i style="width:'+pct+'%;background:var(--ok)"></i></div><span class="small"><b>'+done+'</b> من '+staffed.length+' مراكز سجّلت</span></div></div>';
     h+= late.length
-      ? '<div class="today-sec"><div class="today-lbl"><span class="dot-w"></span>لسه ماسجلوش ('+late.length+')</div><div class="chips">'+
+      ? '<div class="today-sec"><div class="today-lbl"><span class="dot-w"></span>لم تسجّل بعد ('+late.length+')</div><div class="chips">'+
          late.map(r=>'<span class="pchip"><b>'+esc(r.c.name)+'</b><small>'+engsOf(r.c.id).map(u=>esc(u.name)).join("، ")+'</small></span>').join("")+'</div></div>'
-      : (staffed.length?'<div class="today-sec"><span class="chip c-ok">كل الفروع اللي فيها مهندسين سجّلت النهارده</span></div>':'');
-    if(unstaffed.length) h+='<details class="today-sec"><summary class="today-lbl"><span class="dot-g"></span>فروع من غير مهندس ('+unstaffed.length+')'+(can(["admin","supervisor"])?' · <a href="#users">إضافة مهندس</a>':'')+'</summary><div class="chips" style="margin-top:8px">'+
+      : (staffed.length?'<div class="today-sec"><span class="chip c-ok">سجّلت جميع المراكز التي يوجد بها مهندسون اليوم</span></div>':'');
+    if(unstaffed.length) h+='<details class="today-sec"><summary class="today-lbl"><span class="dot-g"></span>مراكز بدون مهندس ('+unstaffed.length+')'+(can(["admin","supervisor"])?' · <a href="#users">إضافة مهندس</a>':'')+'</summary><div class="chips" style="margin-top:8px">'+
        unstaffed.map(r=>'<span class="chip c-grey">'+esc(r.c.name)+'</span>').join("")+'</div></details>';
     h+='</div>';
   }
@@ -563,24 +563,24 @@ function renderDashboard(){
      '<th>التسجيل اليومي</th><th>تسليم الخميس</th><th>جودة التسجيل</th><th>أعطال مفتوحة</th><th>متكررة</th><th>الحالة</th><th>التقييم</th></tr></thead><tbody>';
   rows.sort((a,b)=>(b.staffed-a.staffed)||((b.m.score??-1)-(a.m.score??-1))).forEach(({c,m,staffed})=>{
     if(!staffed) return;
-    const sub={ontime:'<span class="chip c-ok">في الميعاد</span>',late:'<span class="chip c-warn">متأخر</span>',missed:'<span class="chip c-bad">لم يُسلَّم</span>',pending:'<span class="chip c-grey">لسه</span>'}[m.submitState];
+    const sub={ontime:'<span class="chip c-ok">في الموعد</span>',late:'<span class="chip c-warn">متأخر</span>',missed:'<span class="chip c-bad">لم يُسلَّم</span>',pending:'<span class="chip c-grey">لم يحن بعد</span>'}[m.submitState];
     const st=WEEK_STATUS[m.status];
-    h+='<tr><td><a href="#reports" data-goto="'+c.id+'"><b>'+esc(c.name)+'</b></a></td>'+m.days.map(x=>'<td style="text-align:center"><span class="dcell d-'+({ok:"ok",late:"late",miss:"miss",today:"fut",fut:"fut"}[x])+'" title="'+({ok:"اتسجل في يومه",late:"اتسجل متأخر",miss:"ماتسجلش",today:"النهارده",fut:"لسه"}[x])+'"></span></td>').join("")+
+    h+='<tr><td><a href="#reports" data-goto="'+c.id+'"><b>'+esc(c.name)+'</b></a></td>'+m.days.map(x=>'<td style="text-align:center"><span class="dcell d-'+({ok:"ok",late:"late",miss:"miss",today:"fut",fut:"fut"}[x])+'" title="'+({ok:"سُجّل في يومه",late:"سُجّل متأخرًا",miss:"لم يُسجَّل",today:"اليوم",fut:"لم يحن بعد"}[x])+'"></span></td>').join("")+
        '<td>'+(m.dailyPct===null?'—':'<div class="row"><div class="bar"><i style="width:'+m.dailyPct+'%"></i></div><span class="small">'+m.dailyPct+'%</span></div>')+'</td><td>'+sub+'</td>'+
        '<td>'+(m.qualityPct===null?'<span class="muted">—</span>':m.qualityPct+'%')+'</td><td>'+(m.open?'<span class="chip c-bad">'+m.open+'</span>':'0')+'</td><td>'+(m.rep?'<span class="chip c-warn">'+m.rep+'</span>':'0')+'</td>'+
        '<td><span class="chip '+st[1]+'">'+st[0]+'</span></td><td>'+scoreChip(m.score)+'</td></tr>'});
   h+='</tbody></table></div></div>';
-  h+='<div class="legend"><span><i class="dcell d-ok"></i>اتسجل في يومه</span><span><i class="dcell d-late"></i>اتسجل متأخر</span><span><i class="dcell d-miss"></i>ماتسجلش</span><span><i class="dcell d-fut"></i>لسه</span>'+
+  h+='<div class="legend"><span><i class="dcell d-ok"></i>سُجّل في يومه</span><span><i class="dcell d-late"></i>سُجّل متأخرًا</span><span><i class="dcell d-miss"></i>لم يُسجَّل</span><span><i class="dcell d-fut"></i>لم يحن بعد</span>'+
      '<span>· التقييم = التسجيل اليومي '+WEIGHTS.daily+'% + تسليم الخميس '+WEIGHTS.submit+'% + جودة التسجيل '+WEIGHTS.quality+'% + الأعطال المفتوحة والمتكررة '+WEIGHTS.faults+'%</span></div>';
   // analytics
   const from=new Date();from.setDate(from.getDate()-30); const f30=faultsOf(null,ymd(from));
   const byItem={};f30.forEach(x=>byItem[x.n]=(byItem[x.n]||0)+1); const top=Object.entries(byItem).sort((a,b)=>b[1]-a[1]).slice(0,6); const mx=top.length?top[0][1]:1;
-  h+='<div class="two" style="margin-top:14px"><div class="card pad"><h3>أكتر البنود اللي فيها أعطال (آخر 30 يوم)</h3>'+
-     (top.length?top.map(([n,v])=>'<div class="hbar"><span class="lbl">'+n+'- '+esc(ITEMS[n-1].t.slice(0,48))+'</span><span class="bar"><i style="width:'+Math.round(v/mx*100)+'%"></i></span><span class="v">'+v+'</span></div>').join(""):'<div class="muted small">مفيش أعطال متسجلة.</div>')+'</div>'+
-     '<div class="card pad"><h3>أعطال محتاجة متابعة</h3>'+
+  h+='<div class="two" style="margin-top:14px"><div class="card pad"><h3>أكثر البنود تسجيلًا للأعطال (آخر 30 يومًا)</h3>'+
+     (top.length?top.map(([n,v])=>'<div class="hbar"><span class="lbl">'+n+'- '+esc(ITEMS[n-1].t.slice(0,48))+'</span><span class="bar"><i style="width:'+Math.round(v/mx*100)+'%"></i></span><span class="v">'+v+'</span></div>').join(""):'<div class="muted small">لا توجد أعطال مسجلة.</div>')+'</div>'+
+     '<div class="card pad"><h3>أعطال تحتاج إلى متابعة</h3>'+
      ((openF.length||rep.length)?'<table class="t"><tbody>'+openF.slice(0,6).map(x=>'<tr><td><span class="chip c-bad">مفتوح</span></td><td>'+esc(cname(x.center))+'</td><td class="small">'+esc(x.item.fault)+'</td><td class="small muted">'+dm(parseYmd(x.date))+'</td></tr>').join("")+
-       rep.slice(0,6).map(r=>'<tr><td><span class="chip c-warn">متكرر ×'+r.count+'</span></td><td>'+esc(cname(r.center))+'</td><td class="small" colspan="2">البند '+r.n+': '+esc(ITEMS[r.n-1].t.slice(0,50))+'</td></tr>').join("")+'</tbody></table>':'<div class="muted small">مفيش أعطال مفتوحة أو متكررة.</div>')+
-     '<div style="margin-top:8px"><a href="#faults">كل الأعطال ←</a></div></div></div>';
+       rep.slice(0,6).map(r=>'<tr><td><span class="chip c-warn">متكرر ×'+r.count+'</span></td><td>'+esc(cname(r.center))+'</td><td class="small" colspan="2">البند '+r.n+': '+esc(ITEMS[r.n-1].t.slice(0,50))+'</td></tr>').join("")+'</tbody></table>':'<div class="muted small">لا توجد أعطال مفتوحة أو متكررة.</div>')+
+     '<div style="margin-top:8px"><a href="#faults">جميع الأعطال ←</a></div></div></div>';
   $("#view").innerHTML=h;
 }
 
@@ -590,7 +590,7 @@ function renderReports(){
   const u=me(); let h='<div class="row" style="margin-bottom:12px"><h2 style="margin:0">التقارير والاعتماد</h2><span class="spacer"></span>'+weekNavHtml()+'</div>';
   // queue
   const q=Object.entries(D().weeks).filter(([,w])=>(u.role==="supervisor"&&w.status==="submitted")||(u.role==="admin"&&(w.status==="sup_approved"||w.status==="submitted")));
-  if(q.length) h+='<div class="notice"><b>مستني اعتمادك:</b> '+q.map(([k,w])=>{const [c,d]=k.split(/_(?=\d{4}-)/);return '<a href="#reports" data-open="'+c+'|'+d+'">'+esc(cname(c))+' ('+weekLabel(parseYmd(d))+')</a>'}).join(" · ")+'</div>';
+  if(q.length) h+='<div class="notice"><b>في انتظار اعتمادك:</b> '+q.map(([k,w])=>{const [c,d]=k.split(/_(?=\d{4}-)/);return '<a href="#reports" data-open="'+c+'|'+d+'">'+esc(cname(c))+' ('+weekLabel(parseYmd(d))+')</a>'}).join(" · ")+'</div>';
   h+='<div class="card"><table class="t"><thead><tr><th>المركز</th><th>الحالة</th><th>التسليم</th><th>الأعطال</th><th>التقييم</th><th></th></tr></thead><tbody>';
   const staffed=id=>D().users.some(u=>u.role==="engineer"&&u.active&&u.center===id);
   const noEng=cs.filter(c=>!staffed(c.id));
@@ -598,7 +598,7 @@ function renderReports(){
     h+='<tr><td><b>'+esc(c.name)+'</b></td><td><span class="chip '+st[1]+'">'+st[0]+'</span></td><td class="small">'+(w.submittedAt?fmtDT(w.submittedAt)+(m.submitState==="late"?' <span class="chip c-warn">متأخر</span>':''):'—')+'</td><td>'+m.faults+'</td><td>'+scoreChip(m.score)+'</td>'+
        '<td><button class="btn sm navy" data-open="'+c.id+'|'+ymd(S.ws)+'">فتح</button></td></tr>'});
   h+='</tbody></table></div>';
-  if(noEng.length) h+='<div class="card pad" style="margin-top:12px"><div class="today-lbl" style="margin:0 0 8px"><span class="dot-g"></span>فروع من غير مهندس ('+noEng.length+') — مش داخلة في التقييم'+(can(["admin","supervisor"])?' · <a href="#users">إضافة مهندس</a>':'')+'</div><div class="chips">'+noEng.map(c=>'<span class="chip c-grey">'+esc(c.name)+'</span>').join("")+'</div></div>';
+  if(noEng.length) h+='<div class="card pad" style="margin-top:12px"><div class="today-lbl" style="margin:0 0 8px"><span class="dot-g"></span>مراكز بدون مهندس ('+noEng.length+') — غير مدرجة في التقييم'+(can(["admin","supervisor"])?' · <a href="#users">إضافة مهندس</a>':'')+'</div><div class="chips">'+noEng.map(c=>'<span class="chip c-grey">'+esc(c.name)+'</span>').join("")+'</div></div>';
   $("#view").innerHTML=h;
 }
 function openReport(c,wsStr){
@@ -607,21 +607,21 @@ function openReport(c,wsStr){
   const canAdm=u.role==="admin"&&w.status==="sup_approved";
   let h='<div class="row"><h3 style="margin:0">'+esc(cname(c))+' — '+weekLabel(ws)+'</h3><span class="chip '+st[1]+'">'+st[0]+'</span></div>';
   const f=faultsOf(c,ymd(ds[0]),ymd(ds[5]));
-  h+='<div style="margin:12px 0">'+(f.length?'<table class="t"><thead><tr><th>اليوم</th><th>البند</th><th>العطل</th><th>الإجراء</th><th></th></tr></thead><tbody>'+f.reverse().map(x=>'<tr><td class="small">'+DAY_NAMES[ds.findIndex(d=>ymd(d)===x.date)]+' '+dm(parseYmd(x.date))+'</td><td>'+x.n+'</td><td class="small">'+esc(x.item.fault||x.item.result)+'</td><td class="small">'+esc(x.item.action||"—")+'</td><td>'+(x.item.fault&&!x.item.resolved?'<span class="chip c-bad">مفتوح</span>':'')+'</td></tr>').join("")+'</tbody></table>':'<div class="notice ok small">كل البنود سليمة طول الأسبوع.</div>')+'</div>';
+  h+='<div style="margin:12px 0">'+(f.length?'<table class="t"><thead><tr><th>اليوم</th><th>البند</th><th>العطل</th><th>الإجراء</th><th></th></tr></thead><tbody>'+f.reverse().map(x=>'<tr><td class="small">'+DAY_NAMES[ds.findIndex(d=>ymd(d)===x.date)]+' '+dm(parseYmd(x.date))+'</td><td>'+x.n+'</td><td class="small">'+esc(x.item.fault||x.item.result)+'</td><td class="small">'+esc(x.item.action||"—")+'</td><td>'+(x.item.fault&&!x.item.resolved?'<span class="chip c-bad">مفتوح</span>':'')+'</td></tr>').join("")+'</tbody></table>':'<div class="notice ok small">جميع البنود سليمة طوال الأسبوع.</div>')+'</div>';
   const m=compliance(c,ws);
-  h+='<div class="small muted">الأيام المتسجلة: '+m.days.filter(x=>x==="ok"||x==="late").length+' من 6 · التقييم: '+(m.score??"—")+'%</div>';
+  h+='<div class="small muted">الأيام المسجلة: '+m.days.filter(x=>x==="ok"||x==="late").length+' من 6 · التقييم: '+(m.score??"—")+'%</div>';
   if(w.history&&w.history.length) h+='<ul class="timeline">'+w.history.map(x=>'<li>'+esc(x.a)+' — '+esc((user(x.by)||{}).name||"")+' · '+fmtDT(x.at)+(x.note?' · "'+esc(x.note)+'"':'')+'</li>').join("")+'</ul>';
-  if(canSup||canAdm) h+='<label class="f">ملاحظة (مطلوبة لو هترجّع التقرير)</label><textarea id="rNote"></textarea>';
-  h+='<div class="mfoot"><button class="btn" id="rPrev">معاينة PDF</button>'+(canSup?'<button class="btn primary" id="rSup">اعتماد المشرف</button>':'')+(canAdm?'<button class="btn primary" id="rAdm">اعتماد نهائي</button>':'')+((canSup||canAdm)?'<button class="btn danger" id="rRet">إرجاع للمهندس</button>':'')+'<button class="btn" data-close>إغلاق</button></div>';
+  if(canSup||canAdm) h+='<label class="f">ملاحظة (مطلوبة في حال إعادة التقرير)</label><textarea id="rNote"></textarea>';
+  h+='<div class="mfoot"><button class="btn" id="rPrev">معاينة PDF</button>'+(canSup?'<button class="btn primary" id="rSup">اعتماد المشرف</button>':'')+(canAdm?'<button class="btn primary" id="rAdm">اعتماد نهائي</button>':'')+((canSup||canAdm)?'<button class="btn danger" id="rRet">إعادة للمهندس</button>':'')+'<button class="btn" data-close>إغلاق</button></div>';
   $("#mbox").className="mbox wide"; $("#mbox").innerHTML=h; $("#modal").classList.add("on");
   $("#rPrev").onclick=()=>{$("#modal").classList.remove("on");openPreview(c,ws)};
-  const act=(status,label,needNote)=>{const note=($("#rNote")||{}).value?.trim()||"";if(needNote&&!note){toast("اكتب سبب الإرجاع");return}
+  const act=(status,label,needNote)=>{const note=($("#rNote")||{}).value?.trim()||"";if(needNote&&!note){toast("يرجى كتابة سبب الإعادة");return}
     const k=weekKey(c,ws);const W=D().weeks[k]||{history:[]};W.status=status;W.note=note;if(status==="returned")W.returns=(W.returns||0)+1;
     if(status==="sup_approved"){W.supBy=u.id;W.supAt=Date.now()} if(status==="approved"){W.adminBy=u.id;W.adminAt=Date.now()}
     W.history=(W.history||[]).concat([{a:label,by:u.id,at:Date.now(),note}]);D().weeks[k]=W;Store.save();$("#modal").classList.remove("on");toast(label);route()};
   if($("#rSup")) $("#rSup").onclick=()=>act("sup_approved","اعتماد المشرف");
   if($("#rAdm")) $("#rAdm").onclick=()=>act("approved","اعتماد نهائي");
-  if($("#rRet")) $("#rRet").onclick=()=>act("returned","إرجاع للتعديل",true);
+  if($("#rRet")) $("#rRet").onclick=()=>act("returned","إعادة للتعديل",true);
 }
 
 /* ========================= Faults log ========================= */
@@ -632,15 +632,15 @@ function renderFaults(){
   const repSet=new Set(D().centers.flatMap(c=>repeatedOf(c.id,new Date()).map(r=>r.center+"|"+r.n)));
   if(F.status==="rep") list=list.filter(x=>repSet.has(x.center+"|"+x.n));
   let h='<div class="row" style="margin-bottom:12px"><h2 style="margin:0">سجل الأعطال</h2><span class="spacer"></span>'+
-    '<select id="fC" style="width:auto"><option value="">كل المراكز</option>'+D().centers.map(c=>'<option value="'+c.id+'"'+(F.center===c.id?" selected":"")+'>'+esc(c.name)+'</option>').join("")+'</select>'+
-    '<select id="fS" style="width:auto"><option value="">كل الحالات</option><option value="open"'+(F.status==="open"?" selected":"")+'>مفتوح</option><option value="closed"'+(F.status==="closed"?" selected":"")+'>اتحل</option><option value="rep"'+(F.status==="rep"?" selected":"")+'>متكرر</option></select>'+
+    '<select id="fC" style="width:auto"><option value="">جميع المراكز</option>'+D().centers.map(c=>'<option value="'+c.id+'"'+(F.center===c.id?" selected":"")+'>'+esc(c.name)+'</option>').join("")+'</select>'+
+    '<select id="fS" style="width:auto"><option value="">جميع الحالات</option><option value="open"'+(F.status==="open"?" selected":"")+'>مفتوح</option><option value="closed"'+(F.status==="closed"?" selected":"")+'>تم الحل</option><option value="rep"'+(F.status==="rep"?" selected":"")+'>متكرر</option></select>'+
     '<button class="btn" id="csvBtn">تحميل Excel (CSV)</button></div>';
   h+='<div class="card scroll"><table class="t"><thead><tr><th>التاريخ</th><th>المركز</th><th>البند</th><th>العطل</th><th>الإجراء</th><th>الحالة</th><th>سجّله</th></tr></thead><tbody>'+
     (list.length?list.map(x=>'<tr><td class="small">'+dm(parseYmd(x.date))+'</td><td>'+esc(cname(x.center))+'</td><td>'+x.n+'</td><td class="small">'+esc(x.item.fault||x.item.result)+'</td><td class="small">'+esc(x.item.action||"—")+'</td><td>'+
-      (x.item.fault&&!x.item.resolved?'<span class="chip c-bad">مفتوح</span>':'<span class="chip c-ok">اتحل</span>')+(repSet.has(x.center+"|"+x.n)?' <span class="chip c-warn">متكرر</span>':'')+'</td><td class="small">'+esc((user(x.item.by)||{}).name||"")+'</td></tr>').join(""):'<tr><td colspan="7" class="empty">مفيش أعطال.</td></tr>')+'</tbody></table></div>';
+      (x.item.fault&&!x.item.resolved?'<span class="chip c-bad">مفتوح</span>':'<span class="chip c-ok">تم الحل</span>')+(repSet.has(x.center+"|"+x.n)?' <span class="chip c-warn">متكرر</span>':'')+'</td><td class="small">'+esc((user(x.item.by)||{}).name||"")+'</td></tr>').join(""):'<tr><td colspan="7" class="empty">لا توجد أعطال.</td></tr>')+'</tbody></table></div>';
   $("#view").innerHTML=h;
   $("#fC").onchange=e=>{F.center=e.target.value;renderFaults()}; $("#fS").onchange=e=>{F.status=e.target.value;renderFaults()};
-  $("#csvBtn").onclick=()=>{const rows=[["التاريخ","المركز","البند","نتائج المرور","العطل","الإجراء","الحالة","سجّله"]].concat(list.map(x=>[x.date,cname(x.center),x.n,x.item.result||"",x.item.fault||"",x.item.action||"",(x.item.fault&&!x.item.resolved)?"مفتوح":"اتحل",(user(x.item.by)||{}).name||""]));
+  $("#csvBtn").onclick=()=>{const rows=[["التاريخ","المركز","البند","نتائج المرور","العطل","الإجراء","الحالة","سجّله"]].concat(list.map(x=>[x.date,cname(x.center),x.n,x.item.result||"",x.item.fault||"",x.item.action||"",(x.item.fault&&!x.item.resolved)?"مفتوح":"تم الحل",(user(x.item.by)||{}).name||""]));
     const csv="﻿"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");
     dl(new Blob([csv],{type:"text/csv;charset=utf-8"}),"سجل الأعطال.csv")};
 }
@@ -650,8 +650,8 @@ function dl(blob,name){const a=document.createElement("a");a.href=URL.createObje
 function renderUsers(){
   const u=me(); const list=D().users.filter(x=>u.role==="admin"||x.role==="engineer");
   let h='<div class="row" style="margin-bottom:12px"><h2 style="margin:0">المستخدمين</h2><span class="spacer"></span><button class="btn primary" id="addU">+ إضافة مستخدم</button></div>';
-  if(u.role==="supervisor") h+='<div class="notice small">كمشرف، تقدر تضيف وتعدّل المهندسين بس. المشرفين والأدمن بيضيفهم الأدمن.</div>';
-  h+='<div class="card scroll"><table class="t"><thead><tr><th>الاسم</th><th>الإيميل</th><th>الدور</th><th>المركز</th><th>التوقيع</th><th>الحالة</th><th></th></tr></thead><tbody>'+
+  if(u.role==="supervisor") h+='<div class="notice small">بصفتك مشرفًا، يمكنك إضافة المهندسين وتعديل بياناتهم فقط. يتولى مدير النظام إضافة المشرفين ومديري النظام.</div>';
+  h+='<div class="card scroll"><table class="t"><thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>الدور</th><th>المركز</th><th>التوقيع</th><th>الحالة</th><th></th></tr></thead><tbody>'+
     list.map(x=>'<tr><td><b>'+esc(x.name)+'</b></td><td dir="ltr" style="text-align:right">'+esc(x.email)+'</td><td>'+ROLE_NAMES[x.role]+'</td><td>'+(x.center?esc(cname(x.center)):'—')+'</td><td>'+(x.sig?'<img class="sigimg" alt="" src="'+esc(x.sig)+'">':'<span class="muted small">—</span>')+'</td>'+
       '<td>'+(x.active?'<span class="chip c-ok">نشط</span>':'<span class="chip c-grey">موقوف</span>')+'</td><td><button class="btn sm" data-edit-user="'+x.id+'">تعديل</button></td></tr>').join("")+'</tbody></table></div>';
   $("#view").innerHTML=h; $("#addU").onclick=()=>userForm(null);
@@ -661,8 +661,8 @@ function userForm(id){
   const roles=u.role==="admin"?["engineer","supervisor","admin"]:["engineer"];
   let h='<h3>'+(id?"تعديل مستخدم":"إضافة مستخدم")+'</h3>'+
    '<label class="f">الاسم</label><input type="text" id="uN" value="'+esc(x.name)+'">'+
-   '<label class="f">الإيميل</label><input type="email" id="uE" dir="ltr" value="'+esc(x.email)+'">'+
-   '<label class="f">الباسورد '+(id?'<span class="small">(سيبه فاضي لو مش هتغيّره)</span>':'')+'</label><input type="text" id="uP" dir="ltr" autocomplete="off" placeholder="6 حروف على الأقل">'+
+   '<label class="f">البريد الإلكتروني</label><input type="email" id="uE" dir="ltr" value="'+esc(x.email)+'">'+
+   '<label class="f">كلمة المرور '+(id?'<span class="small">(اتركه فارغًا إذا لم ترغب في تغييره)</span>':'')+'</label><input type="text" id="uP" dir="ltr" autocomplete="off" placeholder="6 أحرف على الأقل">'+
    '<label class="f">الدور</label><select id="uR">'+roles.map(r=>'<option value="'+r+'"'+(x.role===r?" selected":"")+'>'+ROLE_NAMES[r]+'</option>').join("")+'</select>'+
    '<div id="uCw"><label class="f">المركز</label><select id="uC">'+D().centers.map(c=>'<option value="'+c.id+'"'+(x.center===c.id?" selected":"")+'>'+esc(c.name)+'</option>').join("")+'</select></div>'+
    '<label class="small" style="display:inline-flex;gap:6px;align-items:center;margin-top:12px"><input type="checkbox" id="uA"'+(x.active?" checked":"")+'> الحساب نشط</label>'+
@@ -670,24 +670,24 @@ function userForm(id){
   $("#mbox").className="mbox";$("#mbox").innerHTML=h;$("#modal").classList.add("on");
   const sync=()=>$("#uCw").style.display=$("#uR").value==="engineer"?"":"none"; $("#uR").onchange=sync; sync();
   $("#uS").onclick=async()=>{const n=$("#uN").value.trim(),e=$("#uE").value.trim().toLowerCase(),p=$("#uP").value,r=$("#uR").value;
-    if(!n||!/^\S+@\S+\.\S+$/.test(e)){toast("اكتب الاسم وإيميل صحيح");return}
-    if(D().users.some(y=>y.email.toLowerCase()===e&&y.id!==id)){toast("الإيميل ده مستخدم قبل كده");return}
-    if(!id&&p.length<6){toast("الباسورد لازم 6 حروف على الأقل");return} if(id&&p&&p.length<6){toast("الباسورد لازم 6 حروف على الأقل");return}
-    if(id===u.id&&(!$("#uA").checked||r!==u.role)){toast("مش هينفع توقف أو تغيّر دور حسابك انت");return}
+    if(!n||!/^\S+@\S+\.\S+$/.test(e)){toast("يرجى كتابة الاسم وبريد إلكتروني صحيح");return}
+    if(D().users.some(y=>y.email.toLowerCase()===e&&y.id!==id)){toast("هذا البريد الإلكتروني مستخدم بالفعل");return}
+    if(!id&&p.length<6){toast("يجب ألا تقل كلمة المرور عن 6 أحرف");return} if(id&&p&&p.length<6){toast("يجب ألا تقل كلمة المرور عن 6 أحرف");return}
+    if(id===u.id&&(!$("#uA").checked||r!==u.role)){toast("لا يمكنك إيقاف حسابك أو تغيير دوره");return}
     const obj=id?user(id):{id:uid("u_"),sig:null};
     Object.assign(obj,{name:n,email:e,role:r,center:r==="engineer"?$("#uC").value:null,active:$("#uA").checked}); if(p) obj.pw=await sha(p);
-    if(!id) D().users.push(obj); Store.save(); $("#modal").classList.remove("on"); toast("اتحفظ"); route()};
+    if(!id) D().users.push(obj); Store.save(); $("#modal").classList.remove("on"); toast("تم الحفظ"); route()};
 }
 
 /* ========================= Centers & settings (admin) ========================= */
 function renderCenters(){
   let h='<h2>المراكز</h2><div class="card pad" style="max-width:640px">'+D().centers.map((c,i)=>{const n=D().users.filter(u=>u.center===c.id&&u.role==="engineer").length;
-    return '<div class="row" style="margin-bottom:8px"><input type="text" data-cn="'+i+'" value="'+esc(c.name)+'" style="flex:1"><span class="small muted" style="min-width:70px">'+n+' مهندس</span><button class="btn sm danger" data-cdel="'+i+'"'+(n?" disabled title=\"انقل المهندسين الأول\"":"")+'>حذف</button></div>'}).join("")+
+    return '<div class="row" style="margin-bottom:8px"><input type="text" data-cn="'+i+'" value="'+esc(c.name)+'" style="flex:1"><span class="small muted" style="min-width:70px">'+n+' مهندس</span><button class="btn sm danger" data-cdel="'+i+'"'+(n?" disabled title=\"يرجى نقل المهندسين أولًا\"":"")+'>حذف</button></div>'}).join("")+
     '<div class="row" style="margin-top:12px"><input type="text" id="nc" placeholder="اسم مركز جديد" style="flex:1"><button class="btn" id="addC">إضافة</button></div><div class="mfoot"><button class="btn primary" id="saveC">حفظ</button></div></div>';
   $("#view").innerHTML=h;
   $("#addC").onclick=()=>{const n=$("#nc").value.trim();if(!n)return;D().centers.push({id:uid("c"),name:n});Store.save();renderCenters()};
   document.querySelectorAll("[data-cdel]").forEach(b=>b.onclick=()=>{D().centers.splice(+b.dataset.cdel,1);Store.save();renderCenters()});
-  $("#saveC").onclick=()=>{document.querySelectorAll("[data-cn]").forEach(i=>{const v=i.value.trim();if(v)D().centers[+i.dataset.cn].name=v});Store.save();toast("اتحفظ")};
+  $("#saveC").onclick=()=>{document.querySelectorAll("[data-cn]").forEach(i=>{const v=i.value.trim();if(v)D().centers[+i.dataset.cn].name=v});Store.save();toast("تم الحفظ")};
 }
 function renderSettings(){
   const st=D().settings;
@@ -700,7 +700,7 @@ function renderSettings(){
   let logo=st.logo;
   $("#lgU").onclick=()=>$("#lgF").click();
   $("#lgF").onchange=async e=>{const f=e.target.files[0];if(!f)return;const i=await loadImg(await readFile(f));const s=Math.min(1,420/i.width);const c=document.createElement("canvas");c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext("2d").drawImage(i,0,0,c.width,c.height);logo=c.toDataURL("image/png");$("#lg").src=logo;$("#lg").style.display=""};
-  $("#sS").onclick=()=>{Object.assign(st,{logo,dept:$("#sD").value.trim(),formNo:$("#sF").value.trim(),issue:$("#sI").value.trim()});Store.save();toast("اتحفظت الإعدادات");route()};
+  $("#sS").onclick=()=>{Object.assign(st,{logo,dept:$("#sD").value.trim(),formNo:$("#sF").value.trim(),issue:$("#sI").value.trim()});Store.save();toast("تم حفظ الإعدادات");route()};
 }
 
 /* ========================= Global clicks ========================= */
@@ -716,12 +716,12 @@ document.addEventListener("click",ev=>{
   const u=me(); if(!u||u.role!=="engineer") return; const c=u.center; const date=ymd(datesOf(S.ws)[S.dayIdx]);
   if(!editableWeek(c,S.ws)) return;
   if(t.dataset.save){const n=t.dataset.save,box=t.closest(".item"),v=f=>box.querySelector('[data-f="'+f+'"]').value.trim();
-    if(!v("result")&&!v("fault")&&!v("action")){toast("اكتب النتيجة أو العطل، أو دوس \"سليم ✓\"");return}
+    if(!v("result")&&!v("fault")&&!v("action")){toast("يرجى كتابة النتيجة أو العطل، أو الضغط على \"سليم ✓\"");return}
     const d=touchDay(c,date); d.items[n]={result:v("result"),fault:v("fault"),action:v("action"),resolved:box.querySelector('[data-f="resolved"]').checked,by:u.id,at:Date.now()};
-    Store.save();toast("اتحفظ البند "+n);renderWeek();return}
-  if(t.dataset.reset){const d=dayDoc(c,date);if(d){delete d.items[t.dataset.reset];Store.save()}toast("اتمسح البند");renderWeek();return}
-  if(t.dataset.okitem){const d=touchDay(c,date);d.items[t.dataset.okitem]={result:DEFAULT_RESULT,fault:"",action:"",resolved:true,by:u.id,at:Date.now()};Store.save();toast("البند "+t.dataset.okitem+" اتسجل سليم");S.open=null;renderWeek();return}
-  if(t.dataset.act==="fillok"){const d=touchDay(c,date);let k=0;ITEMS.forEach((_,i)=>{const n=String(i+1);if(!d.items[n]){d.items[n]={result:DEFAULT_RESULT,fault:"",action:"",resolved:true,by:u.id,at:Date.now()};k++}});Store.save();toast(k+" بند اتسجلوا سليم باسمك");renderWeek();return}
+    Store.save();toast("تم حفظ البند "+n);renderWeek();return}
+  if(t.dataset.reset){const d=dayDoc(c,date);if(d){delete d.items[t.dataset.reset];Store.save()}toast("تم حذف البند");renderWeek();return}
+  if(t.dataset.okitem){const d=touchDay(c,date);d.items[t.dataset.okitem]={result:DEFAULT_RESULT,fault:"",action:"",resolved:true,by:u.id,at:Date.now()};Store.save();toast("البند "+t.dataset.okitem+" سُجّل سليمًا");S.open=null;renderWeek();return}
+  if(t.dataset.act==="fillok"){const d=touchDay(c,date);let k=0;ITEMS.forEach((_,i)=>{const n=String(i+1);if(!d.items[n]){d.items[n]={result:DEFAULT_RESULT,fault:"",action:"",resolved:true,by:u.id,at:Date.now()};k++}});Store.save();toast(k+" بند سُجّلت سليمة باسمك");renderWeek();return}
   if(t.dataset.act==="leave"){const d=dayDoc(c,date);if(d){d.engineers=d.engineers.filter(x=>x!==u.id);Store.save()}renderWeek();return}
 });
 
@@ -752,18 +752,18 @@ async function openPreview(c,ws){
   pv={c,ws:new Date(ws)}; $("#mPrint").classList.add("on"); $("#pages").innerHTML='<div class="empty">جارِ تجهيز الصفحات…</div>';
   $("#pvTitle").textContent="نموذج "+cname(c)+" — "+weekLabel(ws);
   const ds=datesOf(ws),warn=ds.map((d,i)=>{const n=ITEMS.length-Object.keys(dayDoc(c,d)?.items||{}).length;return n?DAY_NAMES[i]+" ("+n+" بند)":null}).filter(Boolean);
-  $("#pvWarn").innerHTML=warn.length?'<div class="notice warn small">فيه بنود ماتسجلتش وهتطلع فاضية في النموذج: '+warn.join("، ")+'</div>':"";
+  $("#pvWarn").innerHTML=warn.length?'<div class="notice warn small">توجد بنود غير مسجلة وستظهر فارغة في النموذج: '+warn.join("، ")+'</div>':"";
   try{if(document.fonts)await document.fonts.ready}catch(e){}
   $("#pages").innerHTML=await buildPages(c,ws); await waitImgs($("#pages")); fitPreview();
 }
 window.addEventListener("resize",()=>{if($("#mPrint").classList.contains("on"))fitPreview()});
 $("#pdfBtn").onclick=async()=>{
-  if(!window.html2canvas||!window.jspdf){toast("مكتبة الـ PDF مش متاحة");return}
+  if(!window.html2canvas||!window.jspdf){toast("مكتبة PDF غير متاحة");return}
   const b=$("#pdfBtn"),pr=$("#pdfProg"),pg=$("#pages"),t=pg.style.transform; b.disabled=true; pg.style.transform="none";
   try{const pdf=new window.jspdf.jsPDF({unit:"mm",format:"a4",compress:true});const els=[...pg.querySelectorAll(".page")];
     for(let k=0;k<els.length;k++){pr.textContent="صفحة "+(k+1)+" من "+els.length;const cv=await html2canvas(els[k],{scale:2,backgroundColor:"#fff",logging:false});if(k)pdf.addPage();pdf.addImage(cv.toDataURL("image/jpeg",.9),"JPEG",0,0,210,297,undefined,"FAST")}
     const ds=datesOf(pv.ws); dl(pdf.output("blob"),"نموذج الصيانة "+cname(pv.c)+" "+dm(ds[0]).replace("/","-")+" الى "+dm(ds[5]).replace("/","-")+".pdf"); toast("تم التحميل")}
-  catch(e){console.error(e);toast("حصل خطأ في تجهيز الـ PDF")}
+  catch(e){console.error(e);toast("حدث خطأ أثناء تجهيز ملف PDF")}
   finally{pg.style.transform=t;pr.textContent="";b.disabled=false;fitPreview()}
 };
 document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("on")}));
