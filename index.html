@@ -636,6 +636,7 @@ async function openReport(c,wsStr){
   if(w.history&&w.history.length) h+='<ul class="timeline">'+w.history.map(x=>'<li>'+esc(x.a)+' — '+esc((user(x.by)||{}).name||"")+' · '+fmtDT(x.at)+(x.note?' · "'+esc(x.note)+'"':'')+'</li>').join("")+'</ul>';
   if(canSup||canAdm) h+='<label class="f">ملاحظة (مطلوبة في حال إعادة التقرير)</label><textarea id="rNote"></textarea>';
   h+='<div class="mfoot"><button class="btn" id="rPrev">معاينة PDF</button>'+(canSup?'<button class="btn primary" id="rSup">اعتماد المشرف</button>':'')+(canAdm?'<button class="btn primary" id="rAdm">اعتماد نهائي</button>':'')+((canSup||canAdm)?'<button class="btn danger" id="rRet">إعادة للمهندس</button>':'')+'<button class="btn" data-close>إغلاق</button></div>';
+  if(u.role==="admin") h+='<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><button class="btn sm danger" id="rWipe">مسح التقرير بالكامل والبدء من جديد</button> <span class="small muted">يحذف كل البنود والتسليم والاعتمادات لهذا الأسبوع نهائيًا</span></div>';
   $("#mbox").className="mbox wide"; $("#mbox").innerHTML=h; $("#modal").classList.add("on");
   $("#rPrev").onclick=()=>{$("#modal").classList.remove("on");openPreview(c,ws)};
   const review=(decision,label,needNote)=>{const note=($("#rNote")||{}).value?.trim()||"";if(needNote&&!note){toast("يرجى كتابة سبب الإعادة");return}
@@ -643,6 +644,15 @@ async function openReport(c,wsStr){
   if($("#rSup")) $("#rSup").onclick=()=>review("approve","اعتماد المشرف");
   if($("#rAdm")) $("#rAdm").onclick=()=>review("approve","الاعتماد النهائي");
   if($("#rRet")) $("#rRet").onclick=()=>review("return","إعادة التقرير للتعديل",true);
+  if($("#rWipe")) $("#rWipe").onclick=async e=>{const btn=e.target;
+    if(btn.dataset.sure!=="1"){btn.dataset.sure="1";btn.textContent="تأكيد: سيتم حذف تقرير "+cname(c)+" لهذا الأسبوع نهائيًا";return}
+    btn.disabled=true;
+    try{ setBusy(true); const {data:{session}}=await sb.auth.getSession();
+      const r=await fetch("/api/reset-week",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+(session&&session.access_token)},body:JSON.stringify({center_id:c,week_start:wsStr})});
+      const out=await r.json().catch(()=>({error:"تعذّر الاتصال بالخادم"})); if(!r.ok) throw new Error(out.error||"حدث خطأ");
+      $("#modal").classList.remove("on"); toast("تم مسح التقرير، ويمكن تسجيله من جديد");
+    }catch(err){ toast(errMsg(err)); btn.disabled=false } finally{ setBusy(false) }
+    await refresh(false)};
 }
 
 /* ========================= Faults log ========================= */
