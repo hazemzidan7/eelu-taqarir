@@ -152,6 +152,10 @@ details[open].today-sec summary::after{content:"▴"}
 .p-table th{font-weight:700;text-align:center;vertical-align:middle;font-size:13.5px}
 .p-table td.c-item{text-align:justify}
 .p-table td.c-txt{white-space:pre-wrap;text-align:center;vertical-align:middle}
+.p-table td.c-res{text-align:right;vertical-align:top;font-size:13px}
+.p-table ul.mres{list-style:disc;padding:0 18px 0 0;margin:0}
+.p-table ul.mres li{font-size:13px}
+.p-table ul.mres li::before{content:none}
 .p-table td.c-sig{text-align:center;vertical-align:middle}
 .p-table td.c-sig img{max-height:30px;max-width:100%;display:block;margin:2px auto}
 .p-table ul{margin:2px 0 0;padding:0 14px 0 0;list-style:none}
@@ -680,43 +684,61 @@ function dl(blob,name){const a=document.createElement("a");a.href=URL.createObje
 
 /* ========================= Monthly report ========================= */
 const MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+const MTASKS=["عمل تحديث للبرامج المهمه علي جميع الاجهزه بالمركز",
+  "عمل فحص لجميع الأجهزه بالمركز والتأكد من عدم وجود برامج ضاره أو غير مرغوبه او فيروسات بالأجهزه.",
+  "عمل مراجعة للشبكة الداخلية للمركز والتاكد انه لا توجد مشكلة خاصة بالشبكة وانه لا توجد كابلات غير منظمة وفى حالة وجود مشكلة فى بعض الكابلات يتم عمل معالجة لها فورا."];
+const MFORM_NO="EELUPTTSF080802";
 const MS={c:null,y:null,m:null,data:null,key:null};
 function monthBounds(y,m){return [ymd(new Date(y,m,1)),ymd(new Date(y,m+1,0))]}
 async function loadMonth(c,y,m){
   const [f,t]=monthBounds(y,m);
-  const [items,days,weeks]=await Promise.all([
+  const [items,weeks]=await Promise.all([
     q(sb.from("items").select("*").eq("center_id",c).gte("date",f).lte("date",t).order("date").limit(5000)),
-    q(sb.from("days").select("*").eq("center_id",c).gte("date",f).lte("date",t)),
     q(sb.from("weeks").select("*").eq("center_id",c).gte("week_start",ymd(weekStartOf(parseYmd(f)))).lte("week_start",t))]);
-  return {items,days,weeks,f,t};
+  return {items,weeks,f,t};
 }
-function monthRows(data){ // one aggregated row per item n=1..14
-  return ITEMS.map((_,k)=>{const n=k+1;const xs=data.items.filter(x=>x.n===n);
-    const faults=xs.filter(x=>isFault({result:x.result,fault:x.fault,action:x.action}));
-    const allDefault=xs.length&&!faults.length&&xs.every(x=>(x.result||"").trim()===DEFAULT_RESULT);
-    const d=x=>dm(parseYmd(x.date));
-    let result="";
-    if(allDefault) result=DEFAULT_RESULT+" طوال الشهر";
-    else if(xs.length){const okN=xs.length-faults.length;
-      result=faults.filter(x=>x.result&&x.result.trim()!==DEFAULT_RESULT).map(x=>d(x)+": "+x.result.trim()).join("\n");
-      if(okN&&xs.some(x=>(x.result||"").trim()===DEFAULT_RESULT)) result=(result?result+"\n":"")+"باقي الأيام: "+DEFAULT_RESULT;}
-    const fault=faults.filter(x=>x.fault).map(x=>d(x)+": "+x.fault.trim()).join("\n");
-    const action=faults.filter(x=>x.action).map(x=>d(x)+": "+x.action.trim()+(x.fault&&!x.resolved?" (لم يُحل بعد)":"")).join("\n");
-    const by=[...new Set(xs.map(x=>x.by_user).filter(Boolean))];
-    return {n,count:xs.length,faults:faults.length,open:faults.filter(x=>x.fault&&!x.resolved).length,result,fault,action,by};
-  });
+// which monthly task a logged daily fault belongs to (null = not part of the monthly form)
+function taskOf(x){const txt=[x.result,x.fault,x.action].join(" ");
+  if([5,6,7,10,11,12,13].includes(x.n)) return null; // screens, sound, printers, webex, fingerprint: daily form only
+  if(x.n===14||/شبك|كابل|سويتش|switch|access ?point|راوتر|router|network ?rack|منفذ|ports?\b|\bip\b|انترنت|إنترنت|wi-?fi|واي ?فاي/i.test(txt)) return 2;
+  if(/بطء|بطئ|بطيء|فيروس|ضار|غير مرغوب|حذف|تنظيف|فحص|\bram\b|رام|ذاكرة|هارد|hard|ssd|ترقية/i.test(txt)) return 1;
+  if(/تثبيت|تسطيب|تنزيل|تحديث|office|أوفيس|اوفيس|windows|ويندوز|install|update|visual studio|sql|packet tracer|netbeans|wireshark|تفعيل|برنامج|برامج/i.test(txt)) return 0;
+  return 1}
+function monthDraft(data){
+  const out=[[],[],[]],seen=new Set();
+  data.items.filter(x=>isFault({result:x.result,fault:x.fault,action:x.action})).forEach(x=>{const t=taskOf(x);if(t===null)return;
+    const fault=(x.fault||"").trim(),action=(x.action||"").trim(),res=(x.result||"").trim();
+    let line=action&&fault?fault+"، "+action:(action||fault||res); line=line.replace(/[.،\s]+$/,"")+(fault&&!x.resolved?" (لم يُحل بعد)":"")+".";
+    if(!seen.has(t+"|"+line)){seen.add(t+"|"+line);out[t].push("• "+line)}});
+  return out.map(a=>a.join("\n"));
 }
-function monthMetaHtml(c,y,m){return '<div class="p-title">نموذج الصيانة الشهرية</div><div class="p-meta"><div>المقر/ المركز الدراسي :- <u>'+esc(cname(c))+'</u></div><div>عن شهر ......<u>'+MONTHS[m]+'</u>........ سنة &nbsp; '+y+'</div></div>'}
-function monthRowHtml(r){const br=s=>esc(s).replace(/\n/g,"<br>");
-  return '<tr><td class="c-item">'+itemCellHtml(ITEMS[r.n-1],r.n)+'</td><td class="c-txt">'+br(r.result)+'</td><td class="c-txt">'+br(r.fault)+'</td><td class="c-txt">'+br(r.action)+'</td><td class="c-sig">'+r.by.slice(0,3).map(id=>{const x=user(id);return x&&x.sig?'<img alt="" src="'+esc(x.sig)+'">':''}).join("")+'</td></tr>'}
-async function buildMonthPages(c,y,m,rows){
-  const M=$("#measure"),AVAIL=1123-90-110,meta=monthMetaHtml(c,y,m);
-  M.innerHTML='<div class="page" style="height:auto"><div id="mm">'+meta+'</div><table class="p-table">'+COLS+'<thead>'+THEAD+'</thead><tbody>'+rows.map(monthRowHtml).join("")+'</tbody></table></div>';
-  await waitImgs(M); const metaH=M.querySelector("#mm").offsetHeight+8,headH=M.querySelector("thead").offsetHeight;
-  const pages=[];let cur={first:true,rows:[]},used=metaH+headH;
-  [...M.querySelectorAll("tbody tr")].forEach((tr,k)=>{const h=tr.offsetHeight;if(used+h>AVAIL&&cur.rows.length){pages.push(cur);cur={first:false,rows:[]};used=0}cur.rows.push(rows[k]);used+=h});
-  pages.push(cur); M.innerHTML="";
-  return pages.map((p,x)=>'<div class="page">'+headHtml()+(p.first?meta:'<div style="height:6px"></div>')+'<table class="p-table">'+COLS+(p.first?'<thead>'+THEAD+'</thead>':'')+'<tbody>'+p.rows.map(monthRowHtml).join("")+'</tbody></table>'+footHtml(x+1,pages.length)+'</div>').join("");
+const mKey=(c,y,m)=>"mrep_"+c+"_"+y+"_"+(m+1);
+function mLoad(c,y,m){try{const v=JSON.parse(localStorage.getItem(mKey(c,y,m))||"null");return Array.isArray(v)?v:null}catch(e){return null}}
+function mSave(c,y,m,v){try{localStorage.setItem(mKey(c,y,m),JSON.stringify(v))}catch(e){}}
+function mHeadHtml(){const st=D().settings;return '<div style="display:flex;justify-content:flex-start;height:70px">'+(st.logo?'<img alt="" src="'+esc(st.logo)+'" style="max-height:62px;max-width:200px">':'')+'</div>'}
+function mTitleHtml(y,m){return '<div class="p-title" style="margin:10px 0 14px">جدول الصيانة الشهرية عن شهر '+MONTHS[m]+' '+y+'</div>'}
+function mFootHtml(p,t){const st=D().settings;return '<div class="p-foot" style="justify-content:center;flex-direction:column;align-items:center;gap:2px"><div>نموذج رقم '+MFORM_NO+'</div><div>'+esc(st.issue)+'</div><div class="pn">Page '+p+' of '+t+'</div></div>'}
+const MCOLS='<colgroup><col style="width:34%"><col style="width:36%"><col style="width:30%"></colgroup>';
+const MTHEAD='<tr><th style="text-align:right">المهام</th><th>النتيجة</th><th>توقيع القائم بالمهام</th></tr>';
+function mRowHtml(k,lines,first,sigs){
+  const body=lines.map(l=>{const t=esc(l.replace(/^[•\-*]\s*/,""));return /^[•\-*]/.test(l)?'<li>'+t+'</li>':'<div>'+t+'</div>'});
+  let html="",ul=false;body.forEach(b=>{if(b.startsWith("<li>")){if(!ul){html+='<ul class="mres">';ul=true}}else if(ul){html+="</ul>";ul=false}html+=b});if(ul)html+="</ul>";
+  return '<tr><td class="c-item" style="font-weight:700">'+(first?(k+1)+'- '+esc(MTASKS[k]):'')+'</td><td class="c-res">'+html+'</td><td class="c-sig">'+(first?sigs:'')+'</td></tr>'}
+async function buildMonthPages(c,y,m,texts,sigs){
+  const M=$("#measure"),AVAIL=1123-60-90;
+  const shell=(rows,first)=>'<div class="page" style="height:auto">'+mHeadHtml()+(first?mTitleHtml(y,m):'')+'<table class="p-table" id="mt">'+MCOLS+(first?'<thead>'+MTHEAD+'</thead>':'')+'<tbody>'+rows.join("")+'</tbody></table></div>';
+  const fits=async(rows,first)=>{M.innerHTML=shell(rows,first);await waitImgs(M);const pg=M.querySelector(".page"),t=M.querySelector("#mt");return t.offsetTop-pg.offsetTop+t.offsetHeight<=AVAIL};
+  const pages=[];let cur=[],first=true;
+  for(let k=0;k<3;k++){const lines=(texts[k]||"").split("\n").map(x=>x.trim()).filter(Boolean);if(!lines.length)lines.push("");
+    let i=0,firstPart=true;
+    while(i<lines.length){let n=0;
+      while(i+n<lines.length && await fits([...cur,mRowHtml(k,lines.slice(i,i+n+1),firstPart,sigs)],first)) n++;
+      if(n===0){ if(cur.length){pages.push({rows:cur,first});cur=[];first=false;continue} n=1 }
+      cur.push(mRowHtml(k,lines.slice(i,i+n),firstPart,sigs)); i+=n; firstPart=false;
+      if(i<lines.length){pages.push({rows:cur,first});cur=[];first=false}}
+  }
+  pages.push({rows:cur,first}); M.innerHTML="";
+  return pages.map((p,x)=>'<div class="page">'+mHeadHtml()+(p.first?mTitleHtml(y,m):'')+'<table class="p-table">'+MCOLS+(p.first?'<thead>'+MTHEAD+'</thead>':'')+'<tbody>'+p.rows.join("")+'</tbody></table>'+mFootHtml(x+1,pages.length)+'</div>').join("");
 }
 async function renderMonthly(){
   const u=me(); const now=new Date();
@@ -728,34 +750,38 @@ async function renderMonthly(){
     (mine?'':'<select id="mC" style="width:auto">'+D().centers.map(c=>'<option value="'+c.id+'"'+(MS.c===c.id?" selected":"")+'>'+esc(c.name)+'</option>').join("")+'</select>')+
     '<select id="mM" style="width:auto">'+opts.map(([y,m])=>'<option value="'+y+'-'+m+'"'+(y===MS.y&&m===MS.m?" selected":"")+'>'+MONTHS[m]+' '+y+'</option>').join("")+'</select></div>';
   if(!MS.c){$("#view").innerHTML=h+'<div class="empty">لا يوجد مركز مرتبط بالحساب.</div>';return}
-  $("#view").innerHTML=h+'<div class="empty">جارِ تجميع بيانات الشهر…</div>';
   const bind=()=>{if($("#mC"))$("#mC").onchange=e=>{MS.c=e.target.value;renderMonthly()};$("#mM").onchange=e=>{const [y,m]=e.target.value.split("-").map(Number);MS.y=y;MS.m=m;renderMonthly()}};
-  bind();
+  $("#view").innerHTML=h+'<div class="empty">جارِ تجميع بيانات الشهر…</div>'; bind();
   const key=MS.c+"|"+MS.y+"|"+MS.m;
-  try{ setBusy(true); MS.data=await loadMonth(MS.c,MS.y,MS.m); MS.key=key }catch(e){ $("#view").innerHTML=h+'<div class="notice warn">'+esc(errMsg(e))+'</div>'; bind(); return } finally{ setBusy(false) }
-  if(MS.key!==MS.c+"|"+MS.y+"|"+MS.m) return; // a newer selection is loading
-  const data=MS.data, rows=monthRows(data);
+  let data; try{ setBusy(true); data=await loadMonth(MS.c,MS.y,MS.m) }catch(e){ $("#view").innerHTML=h+'<div class="notice warn">'+esc(errMsg(e))+'</div>'; bind(); return } finally{ setBusy(false) }
+  if(key!==MS.c+"|"+MS.y+"|"+MS.m) return;
+  MS.data=data; const c=MS.c,y=MS.y,m=MS.m;
+  const draft=monthDraft(data); const saved=mLoad(c,y,m); const texts=saved||draft.slice();
   const loggedDays=new Set(data.items.map(x=>x.date)).size;
   let workDays=0;for(let d=parseYmd(data.f);ymd(d)<=data.t;d.setDate(d.getDate()+1)){if(d.getDay()!==5&&d<=now)workDays++}
-  const nF=rows.reduce((s,r)=>s+r.faults,0), nOpen=rows.reduce((s,r)=>s+r.open,0);
-  const engs=[...new Set(data.items.map(x=>x.by_user).filter(Boolean))].map(id=>(user(id)||{}).name).filter(Boolean);
+  const faults=data.items.filter(x=>isFault({result:x.result,fault:x.fault,action:x.action}));
+  const nOpen=faults.filter(x=>x.fault&&!x.resolved).length;
+  const engIds=[...new Set(data.items.map(x=>x.by_user).filter(Boolean))];
+  const engs=engIds.map(id=>(user(id)||{}).name).filter(Boolean);
   const wks=data.weeks.filter(w=>{const e=new Date(parseYmd(w.week_start));e.setDate(e.getDate()+5);return ymd(e)>=data.f});
-  const appr=wks.filter(w=>w.status==="approved").length, subm=wks.filter(w=>w.status!=="draft").length;
-  const rep=rows.filter(r=>r.faults>=2);
-  h+='<div class="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px">'+
-    [["الأيام المسجلة",loggedDays+" من "+workDays],["الأعطال المسجلة",nF],["أعطال لم تُحل",nOpen],["الأسابيع المسلَّمة",subm],["الأسابيع المعتمدة نهائيًا",appr]].map(k=>'<div class="card pad"><div class="small muted">'+k[0]+'</div><div style="font-size:22px;font-weight:700">'+k[1]+'</div></div>').join("")+'</div>';
-  h+='<div class="card pad" style="margin-bottom:12px"><div class="small"><b>المهندسون القائمون بالتسجيل:</b> '+(engs.length?engs.map(esc).join("، "):"—")+'</div>'+
-    (rep.length?'<div class="small" style="margin-top:6px"><b>بنود تكررت أعطالها:</b> '+rep.map(r=>'<span class="chip c-warn">البند '+r.n+' ×'+r.faults+'</span>').join(" ")+'</div>':'')+'</div>';
-  h+='<div class="card scroll"><table class="t"><thead><tr><th>البند</th><th>نتائج المرور</th><th>الأعطال</th><th>الإجراء المتخذ</th></tr></thead><tbody>'+
-    rows.map(r=>'<tr><td><b>'+r.n+'</b> <span class="small">'+esc(ITEMS[r.n-1].t.slice(0,60))+'</span></td><td class="small">'+(esc(r.result).replace(/\n/g,"<br>")||'<span class="muted">لم يُسجَّل</span>')+'</td><td class="small">'+(esc(r.fault).replace(/\n/g,"<br>")||"—")+'</td><td class="small">'+(esc(r.action).replace(/\n/g,"<br>")||"—")+'</td></tr>').join("")+'</tbody></table></div>';
-  h+='<div class="row" style="margin-top:12px"><button class="btn primary" id="mPrev">معاينة وتحميل PDF</button><button class="btn" id="mCsv">تحميل Excel (CSV)</button>'+(loggedDays<workDays?'<span class="small muted">توجد أيام غير مسجلة في هذا الشهر</span>':'')+'</div>';
+  h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px">'+
+    [["الأيام المسجلة",loggedDays+" من "+workDays],["الأعطال المسجلة",faults.length],["أعطال لم تُحل",nOpen],["الأسابيع المسلَّمة",wks.filter(w=>w.status!=="draft").length],["الأسابيع المعتمدة نهائيًا",wks.filter(w=>w.status==="approved").length]].map(k=>'<div class="card pad"><div class="small muted">'+k[0]+'</div><div style="font-size:22px;font-weight:700">'+k[1]+'</div></div>').join("")+'</div>';
+  h+='<div class="notice small">النتائج مقترحة تلقائيًا من الأعطال والإجراءات المسجلة في التقارير اليومية لهذا الشهر. راجِعها وعدّلها أو أضف ما تم من أعمال، وابدأ كل نقطة بعلامة • في سطر مستقل.'+(saved?' <b>يتم عرض آخر نسخة محفوظة على هذا الجهاز.</b>':'')+'</div>';
+  MTASKS.forEach((t,k)=>{h+='<div class="card pad" style="margin-top:10px"><div style="font-weight:700;margin-bottom:6px">'+(k+1)+'- '+esc(t)+'</div>'+
+    '<textarea data-mt="'+k+'" rows="'+Math.max(4,(texts[k]||"").split("\n").length+1)+'" placeholder="لم يُسجَّل في التقارير اليومية ما يخص هذه المهمة هذا الشهر. اكتب ما تم من أعمال…">'+esc(texts[k]||"")+'</textarea></div>'});
+  h+='<div class="card pad small" style="margin-top:10px"><b>التوقيع:</b> '+(engs.length?engs.map(esc).join("، "):'<span class="muted">لا يوجد مهندس سجّل هذا الشهر</span>')+'</div>';
+  h+='<div class="row" style="margin-top:12px"><button class="btn primary" id="mPrev">معاينة وتحميل PDF</button><button class="btn" id="mRegen">إعادة الاقتراح من التقارير اليومية</button></div>';
   $("#view").innerHTML=h; bind();
-  const title="التقرير الشهري "+cname(MS.c)+" "+MONTHS[MS.m]+" "+MS.y;
-  $("#mPrev").onclick=async()=>{pv={c:MS.c,ws:new Date(),name:title};$("#mPrint").classList.add("on");$("#pvTitle").textContent=title;$("#pvWarn").innerHTML="";
+  const cur=()=>[...document.querySelectorAll("[data-mt]")].map(t=>t.value);
+  document.querySelectorAll("[data-mt]").forEach(t=>t.oninput=()=>mSave(c,y,m,cur()));
+  $("#mRegen").onclick=e=>{const b=e.target;if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="تأكيد: سيتم استبدال النص الحالي بالاقتراح";return}
+    try{localStorage.removeItem(mKey(c,y,m))}catch(_){} renderMonthly()};
+  const title="التقرير الشهري "+cname(c)+" "+MONTHS[m]+" "+y;
+  const sigs=engIds.slice(0,3).map(id=>{const x=user(id);return x&&x.sig?'<img alt="" src="'+esc(x.sig)+'">':''}).join("");
+  $("#mPrev").onclick=async()=>{const tx=cur();pv={c,ws:new Date(),name:title};$("#mPrint").classList.add("on");$("#pvTitle").textContent=title;
+    $("#pvWarn").innerHTML=tx.some(t=>!t.trim())?'<div class="notice warn small">توجد مهام بدون نتيجة وستظهر فارغة في النموذج.</div>':"";
     $("#pages").innerHTML='<div class="empty">جارِ تجهيز الصفحات…</div>';try{if(document.fonts)await document.fonts.ready}catch(e){}
-    $("#pages").innerHTML=await buildMonthPages(MS.c,MS.y,MS.m,rows);await waitImgs($("#pages"));fitPreview()};
-  $("#mCsv").onclick=()=>{const out=[["البند","الفحص","مرات التسجيل","نتائج المرور","الأعطال","الإجراء المتخذ"]].concat(rows.map(r=>[r.n,ITEMS[r.n-1].t,r.count,r.result,r.fault,r.action]));
-    dl(new Blob(["﻿"+out.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}),title+".csv")};
+    $("#pages").innerHTML=await buildMonthPages(c,y,m,tx,sigs);await waitImgs($("#pages"));fitPreview()};
 }
 
 /* ========================= Users ========================= */
