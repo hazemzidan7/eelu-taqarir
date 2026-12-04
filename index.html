@@ -467,7 +467,8 @@ function renderWeek(){
   const left=ITEMS.length-Object.keys(its).length;
   h+='<div class="card"><div class="daybar"><div><b>'+DAY_NAMES[S.dayIdx]+' '+dm(ds[S.dayIdx])+'</b>'+(doc&&doc.firstAt?' <span class="muted small">· سُجّل '+fmtDT(doc.firstAt)+'</span>':'')+'</div><div class="row">'+
      (engs.length?engs.map(id=>{const e=user(id);return '<span class="chip c-brand">'+(e&&e.sig?'<img class="sigimg" alt="" src="'+esc(e.sig)+'">':'')+esc(e?e.name:"")+'</span>'}).join(""):'<span class="muted small">لم يسجّل أي مهندس في هذا اليوم</span>')+
-     (ed&&left?'<button class="btn primary sm" data-act="fillok">تسجيل باقي البنود سليمة ('+left+')</button>':'')+'</div></div>';
+     (ed&&left?'<button class="btn primary sm" data-act="fillok">تسجيل باقي البنود سليمة ('+left+')</button>':'')+
+     (ed&&Object.keys(its).length?'<button class="btn danger sm" data-act="clearday">حذف كل بنود اليوم ('+Object.keys(its).length+')</button>':'')+'</div></div>';
   ITEMS.forEach((it,i)=>{const n=i+1,e=its[n],bad=isFault(e),open=S.open===n,ro=ed?"":" disabled";
     h+='<div class="item'+(open?" open":"")+'" data-n="'+n+'"><div class="ihead" data-toggle="'+n+'"><div class="num">'+n+'</div><div class="ititle">'+esc(it.t+(it.rest||""))+'</div>'+
       (!e?'<span class="chip c-grey">لم يُسجَّل</span>':bad?(e.fault&&!e.resolved?'<span class="chip c-bad">عطل مفتوح</span>':'<span class="chip c-warn">عطل تم حله</span>'):'<span class="chip c-ok">سليم</span>')+'</div><div class="ibody">';
@@ -876,6 +877,10 @@ document.addEventListener("click",ev=>{
   if(t.dataset.reset){const n=+t.dataset.reset; act(()=>q(sb.from("items").delete().match({center_id:c,date,n})),"تم حذف البند");return}
   if(t.dataset.okitem){const n=+t.dataset.okitem; S.open=null; t.disabled=true;
     act(async()=>{ await q(sb.rpc("touch_day",{c,d:date})); await q(sb.from("items").upsert({center_id:c,date,n,result:DEFAULT_RESULT,fault:"",action:"",resolved:true,by_user:u.id,at:new Date().toISOString()})); },"البند "+n+" سُجّل سليمًا");return}
+  if(t.dataset.act==="clearday"){const n=Object.keys(dayDoc(c,date)?.items||{}).length; if(!n) return;
+    if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="تأكيد: حذف "+n+" بند من يوم "+DAY_NAMES[S.dayIdx]+" نهائيًا";return}
+    t.disabled=true; S.open=null;
+    act(async()=>{ await q(sb.from("items").delete().match({center_id:c,date})); await q(sb.from("days").delete().match({center_id:c,date})); },"تم حذف جميع بنود يوم "+DAY_NAMES[S.dayIdx]);return}
   if(t.dataset.act==="fillok"){const have=dayDoc(c,date)?.items||{}; const now=new Date().toISOString();
     const rows=ITEMS.map((_,i)=>i+1).filter(n=>!have[n]).map(n=>({center_id:c,date,n,result:DEFAULT_RESULT,fault:"",action:"",resolved:true,by_user:u.id,at:now}));
     if(!rows.length) return; t.disabled=true;
