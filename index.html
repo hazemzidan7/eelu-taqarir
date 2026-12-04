@@ -713,7 +713,7 @@ function monthDraft(data){
   return out.map(a=>a.join("\n"));
 }
 const mKey=(c,y,m)=>"mrep_"+c+"_"+y+"_"+(m+1);
-function mLoad(c,y,m){try{const v=JSON.parse(localStorage.getItem(mKey(c,y,m))||"null");return Array.isArray(v)?v:null}catch(e){return null}}
+function mLoad(c,y,m){try{const v=JSON.parse(localStorage.getItem(mKey(c,y,m))||"null");if(Array.isArray(v))return {texts:v,signers:null};return v&&Array.isArray(v.texts)?v:null}catch(e){return null}}
 function mSave(c,y,m,v){try{localStorage.setItem(mKey(c,y,m),JSON.stringify(v))}catch(e){}}
 function mHeadHtml(){const st=D().settings;return '<div style="display:flex;justify-content:flex-start;height:70px">'+(st.logo?'<img alt="" src="'+esc(st.logo)+'" style="max-height:62px;max-width:200px">':'')+'</div>'}
 function mTitleHtml(y,m){return '<div class="p-title" style="margin:10px 0 14px">جدول الصيانة الشهرية عن شهر '+MONTHS[m]+' '+y+'</div>'}
@@ -724,7 +724,7 @@ function mRowHtml(k,lines,first,sigs){
   const body=lines.map(l=>{const t=esc(l.replace(/^[•\-*]\s*/,""));return /^[•\-*]/.test(l)?'<li>'+t+'</li>':'<div>'+t+'</div>'});
   let html="",ul=false;body.forEach(b=>{if(b.startsWith("<li>")){if(!ul){html+='<ul class="mres">';ul=true}}else if(ul){html+="</ul>";ul=false}html+=b});if(ul)html+="</ul>";
   return '<tr><td class="c-item" style="font-weight:700">'+(first?(k+1)+'- '+esc(MTASKS[k]):'')+'</td><td class="c-res">'+html+'</td><td class="c-sig">'+(first?sigs:'')+'</td></tr>'}
-async function buildMonthPages(c,y,m,texts,sigs){
+async function buildMonthPages(c,y,m,texts,sigsArr){
   const M=$("#measure"),AVAIL=1123-60-90;
   const shell=(rows,first)=>'<div class="page" style="height:auto">'+mHeadHtml()+(first?mTitleHtml(y,m):'')+'<table class="p-table" id="mt">'+MCOLS+(first?'<thead>'+MTHEAD+'</thead>':'')+'<tbody>'+rows.join("")+'</tbody></table></div>';
   const fits=async(rows,first)=>{M.innerHTML=shell(rows,first);await waitImgs(M);const pg=M.querySelector(".page"),t=M.querySelector("#mt");return t.offsetTop-pg.offsetTop+t.offsetHeight<=AVAIL};
@@ -732,9 +732,9 @@ async function buildMonthPages(c,y,m,texts,sigs){
   for(let k=0;k<3;k++){const lines=(texts[k]||"").split("\n").map(x=>x.trim()).filter(Boolean);if(!lines.length)lines.push("");
     let i=0,firstPart=true;
     while(i<lines.length){let n=0;
-      while(i+n<lines.length && await fits([...cur,mRowHtml(k,lines.slice(i,i+n+1),firstPart,sigs)],first)) n++;
+      while(i+n<lines.length && await fits([...cur,mRowHtml(k,lines.slice(i,i+n+1),firstPart,sigsArr[k])],first)) n++;
       if(n===0){ if(cur.length){pages.push({rows:cur,first});cur=[];first=false;continue} n=1 }
-      cur.push(mRowHtml(k,lines.slice(i,i+n),firstPart,sigs)); i+=n; firstPart=false;
+      cur.push(mRowHtml(k,lines.slice(i,i+n),firstPart,sigsArr[k])); i+=n; firstPart=false;
       if(i<lines.length){pages.push({rows:cur,first});cur=[];first=false}}
   }
   pages.push({rows:cur,first}); M.innerHTML="";
@@ -756,32 +756,39 @@ async function renderMonthly(){
   let data; try{ setBusy(true); data=await loadMonth(MS.c,MS.y,MS.m) }catch(e){ $("#view").innerHTML=h+'<div class="notice warn">'+esc(errMsg(e))+'</div>'; bind(); return } finally{ setBusy(false) }
   if(key!==MS.c+"|"+MS.y+"|"+MS.m) return;
   MS.data=data; const c=MS.c,y=MS.y,m=MS.m;
-  const draft=monthDraft(data); const saved=mLoad(c,y,m); const texts=saved||draft.slice();
+  const draft=monthDraft(data); const saved=mLoad(c,y,m); const texts=saved?saved.texts:draft.slice();
   const loggedDays=new Set(data.items.map(x=>x.date)).size;
   let workDays=0;for(let d=parseYmd(data.f);ymd(d)<=data.t;d.setDate(d.getDate()+1)){if(d.getDay()!==5&&d<=now)workDays++}
   const faults=data.items.filter(x=>isFault({result:x.result,fault:x.fault,action:x.action}));
   const nOpen=faults.filter(x=>x.fault&&!x.resolved).length;
   const engIds=[...new Set(data.items.map(x=>x.by_user).filter(Boolean))];
+  const cand=[...new Set([...engIds,...D().users.filter(x=>x.role==="engineer"&&x.active&&x.center===c).map(x=>x.id)])].filter(id=>user(id));
+  const signers=(saved&&saved.signers)||[0,1,2].map(()=>engIds.filter(id=>user(id)));
   const engs=engIds.map(id=>(user(id)||{}).name).filter(Boolean);
   const wks=data.weeks.filter(w=>{const e=new Date(parseYmd(w.week_start));e.setDate(e.getDate()+5);return ymd(e)>=data.f});
   h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px">'+
     [["الأيام المسجلة",loggedDays+" من "+workDays],["الأعطال المسجلة",faults.length],["أعطال لم تُحل",nOpen],["الأسابيع المسلَّمة",wks.filter(w=>w.status!=="draft").length],["الأسابيع المعتمدة نهائيًا",wks.filter(w=>w.status==="approved").length]].map(k=>'<div class="card pad"><div class="small muted">'+k[0]+'</div><div style="font-size:22px;font-weight:700">'+k[1]+'</div></div>').join("")+'</div>';
   h+='<div class="notice small">النتائج مقترحة تلقائيًا من الأعطال والإجراءات المسجلة في التقارير اليومية لهذا الشهر. راجِعها وعدّلها أو أضف ما تم من أعمال، وابدأ كل نقطة بعلامة • في سطر مستقل.'+(saved?' <b>يتم عرض آخر نسخة محفوظة على هذا الجهاز.</b>':'')+'</div>';
   MTASKS.forEach((t,k)=>{h+='<div class="card pad" style="margin-top:10px"><div style="font-weight:700;margin-bottom:6px">'+(k+1)+'- '+esc(t)+'</div>'+
-    '<textarea data-mt="'+k+'" rows="'+Math.max(4,(texts[k]||"").split("\n").length+1)+'" placeholder="لم يُسجَّل في التقارير اليومية ما يخص هذه المهمة هذا الشهر. اكتب ما تم من أعمال…">'+esc(texts[k]||"")+'</textarea></div>'});
-  h+='<div class="card pad small" style="margin-top:10px"><b>التوقيع:</b> '+(engs.length?engs.map(esc).join("، "):'<span class="muted">لا يوجد مهندس سجّل هذا الشهر</span>')+'</div>';
+    '<textarea data-mt="'+k+'" rows="'+Math.max(4,(texts[k]||"").split("\n").length+1)+'" placeholder="لم يُسجَّل في التقارير اليومية ما يخص هذه المهمة هذا الشهر. اكتب ما تم من أعمال…">'+esc(texts[k]||"")+'</textarea>'+
+    '<div class="small" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center"><b>التوقيع:</b>'+(cand.length?cand.map(id=>{const x=user(id);return '<label style="display:inline-flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" data-ms="'+k+'" value="'+id+'"'+(signers[k].includes(id)?" checked":"")+'>'+esc(x.name)+(x.sig?'':' <span class="muted">(بدون توقيع)</span>')+'</label>'}).join(""):'<span class="muted">لا يوجد مهندس مسجّل لهذا المركز</span>')+'</div></div>'});
   h+='<div class="row" style="margin-top:12px"><button class="btn primary" id="mPrev">معاينة وتحميل PDF</button><button class="btn" id="mRegen">إعادة الاقتراح من التقارير اليومية</button></div>';
   $("#view").innerHTML=h; bind();
   const cur=()=>[...document.querySelectorAll("[data-mt]")].map(t=>t.value);
-  document.querySelectorAll("[data-mt]").forEach(t=>t.oninput=()=>mSave(c,y,m,cur()));
+  const curSig=()=>[0,1,2].map(k=>[...document.querySelectorAll('[data-ms="'+k+'"]:checked')].map(x=>x.value));
+  const save=()=>mSave(c,y,m,{texts:cur(),signers:curSig()});
+  document.querySelectorAll("[data-mt]").forEach(t=>t.oninput=save);
+  document.querySelectorAll("[data-ms]").forEach(t=>t.onchange=save);
   $("#mRegen").onclick=e=>{const b=e.target;if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="تأكيد: سيتم استبدال النص الحالي بالاقتراح";return}
     try{localStorage.removeItem(mKey(c,y,m))}catch(_){} renderMonthly()};
   const title="التقرير الشهري "+cname(c)+" "+MONTHS[m]+" "+y;
-  const sigs=engIds.slice(0,3).map(id=>{const x=user(id);return x&&x.sig?'<img alt="" src="'+esc(x.sig)+'">':''}).join("");
   $("#mPrev").onclick=async()=>{const tx=cur();pv={c,ws:new Date(),name:title};$("#mPrint").classList.add("on");$("#pvTitle").textContent=title;
     $("#pvWarn").innerHTML=tx.some(t=>!t.trim())?'<div class="notice warn small">توجد مهام بدون نتيجة وستظهر فارغة في النموذج.</div>':"";
     $("#pages").innerHTML='<div class="empty">جارِ تجهيز الصفحات…</div>';try{if(document.fonts)await document.fonts.ready}catch(e){}
-    $("#pages").innerHTML=await buildMonthPages(c,y,m,tx,sigs);await waitImgs($("#pages"));fitPreview()};
+    const sg=curSig().map(ids=>ids.map(id=>{const x=user(id);return x&&x.sig?'<img alt="" src="'+esc(x.sig)+'">':''}).join(""));
+    const noSig=[...new Set(curSig().flat())].filter(id=>!(user(id)||{}).sig).map(id=>user(id).name);
+    if(noSig.length) $("#pvWarn").innerHTML+='<div class="notice warn small">لم يرفع '+noSig.map(esc).join("، ")+' توقيعه بعد، فلن يظهر توقيعه في النموذج.</div>';
+    $("#pages").innerHTML=await buildMonthPages(c,y,m,tx,sg);await waitImgs($("#pages"));fitPreview()};
 }
 
 /* ========================= Users ========================= */
