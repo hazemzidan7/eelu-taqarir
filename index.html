@@ -930,7 +930,11 @@ document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if
   $("#view").innerHTML='<div class="empty">جارِ التحميل…</div>';
   try{ await loadSettings() }catch(e){}
   let recovering=false;
-  sb.auth.onAuthStateChange((ev)=>{ if(ev==="PASSWORD_RECOVERY"){ recovering=true; showSetPassword(); } });
+  sb.auth.onAuthStateChange((ev,ses)=>{ if(ev==="PASSWORD_RECOVERY"){ recovering=true; showSetPassword(); return }
+    // another tab signed in with a different account (or signed out): reload so this tab never works under the wrong name
+    const uid=ses&&ses.user?ses.user.id:null;
+    if(D().session && uid!==D().session && ev!=="INITIAL_SESSION"){ setTimeout(()=>location.reload(),50) } });
+  window.addEventListener("storage",e=>{ if(e.key&&/^sb-.*-auth-token$/.test(e.key)&&D().session){ let id=null; try{id=JSON.parse(e.newValue||"null")?.user?.id||null}catch(_){} if(id!==D().session) location.reload() } });
   const {data:{session}}=await sb.auth.getSession();
   if(session && !recovering) await afterSignIn(); else route();
   // keep the screen fresh when the tab comes back
